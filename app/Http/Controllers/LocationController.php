@@ -42,16 +42,13 @@ class LocationController extends Controller
     /**
      * Show a location with what is directly inside it in name order, the path
      * to it, the kinds that can be added to it, which is none for a box, and
-     * the kinds it can be changed to, which is none for a room. A room also has
-     * the tree of everything inside it.
+     * the kinds it can be changed to, which is none for a room. It also has
+     * how many locations would be deleted with it, and a room has the tree of
+     * everything inside it.
      */
     public function show(Location $location): Response
     {
-        $isRoom = $location->kind === LocationKind::Room;
-
-        if ($isRoom) {
-            $location->loadEverythingInside();
-        }
+        $location->loadEverythingInside();
 
         return Inertia::render('locations/Show', [
             'location' => [
@@ -69,12 +66,13 @@ class LocationController extends Controller
                     'description' => $child->description,
                     'kindLabel' => $child->kind->label(),
                 ]),
-            'tree' => $isRoom ? $this->treeInside($location) : null,
+            'tree' => $location->kind === LocationKind::Room ? $this->treeInside($location) : null,
             'kinds' => $this->kindOptions($location->kind->containableKinds()),
             'edit' => [
                 'kind' => $location->kind->value,
                 'kinds' => $this->kindOptions($location->possibleKinds()),
             ],
+            'insideCount' => $location->countInside(),
         ]);
     }
 
@@ -89,6 +87,30 @@ class LocationController extends Controller
         Inertia::flash('toast', ['type' => 'success', 'message' => __(':name updated.', ['name' => $location->name])]);
 
         return to_route('locations.show', $location);
+    }
+
+    /**
+     * Delete a location and everything inside it, then show the location it
+     * was inside. One that is already gone and one that belongs to another
+     * user get the same answer, so nobody can tell that the other user's exists.
+     */
+    public function destroy(Request $request, string $location): RedirectResponse
+    {
+        $location = $request->user()->locations()->find($location);
+
+        if ($location === null) {
+            Inertia::flash('toast', ['type' => 'error', 'message' => __('That location can\'t be found. It may have already been deleted.')]);
+
+            return to_route('locations.index');
+        }
+
+        $location->delete();
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => __(':name deleted.', ['name' => $location->name])]);
+
+        return $location->parent_id === null
+            ? to_route('locations.index')
+            : to_route('locations.show', $location->parent_id);
     }
 
     /**

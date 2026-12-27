@@ -117,6 +117,18 @@ class Location extends Model
     }
 
     /**
+     * How many locations are inside this one, counting every level. Load
+     * everything inside it first, so that this needs no queries of its own.
+     */
+    public function countInside(): int
+    {
+        return $this->children->reduce(
+            fn (int $count, Location $child): int => $count + 1 + $child->countInside(),
+            0,
+        );
+    }
+
+    /**
      * Save the location, holding on to the ones it depends on until it is done,
      * so that they cannot be changed or deleted in another tab meanwhile.
      *
