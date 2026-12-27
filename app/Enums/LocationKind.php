@@ -52,4 +52,14 @@ enum LocationKind: string
     {
         return $kind->level() > $this->level();
     }
+
+    /**
+     * Every kind that can go inside one of this kind, in order.
+     *
+     * @return list<self>
+     */
+    public function containableKinds(): array
+    {
+        return array_values(array_filter(self::cases(), $this->canContain(...)));
+    }
 }

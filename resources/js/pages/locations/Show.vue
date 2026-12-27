@@ -1,0 +1,123 @@
+<script setup lang="ts">
+import { Head, Link } from '@inertiajs/vue3';
+import { Plus } from '@lucide/vue';
+import { ref } from 'vue';
+import LocationFormDialog from '@/components/LocationFormDialog.vue';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { index, show } from '@/routes/locations';
+import { store } from '@/routes/locations/children';
+import type { Location, LocationKindOption, LocationPathStep } from '@/types';
+
+defineOptions({
+    layout: ({ path }: { path: LocationPathStep[] }) => ({
+        breadcrumbs: [
+            {
+                title: 'Locations',
+                href: index(),
+            },
+            ...path.map((step) => ({
+                title: step.name,
+                href: show(step.id),
+            })),
+        ],
+    }),
+});
+
+defineProps<{
+    location: Location;
+    // From the room down to this location.
+    path: LocationPathStep[];
+    // What is directly inside this location, in name order.
+    children: Location[];
+    // The kinds that can go inside this location, which is none for a box.
+    kinds: LocationKindOption[];
+}>();
+
+const adding = ref(false);
+</script>
+
+<template>
+    <Head :title="location.name" />
+
+    <div class="mx-auto flex w-full max-w-3xl flex-col gap-8 p-4">
+        <header class="flex items-start justify-between gap-4">
+            <div class="min-w-0 space-y-1 wrap-anywhere">
+                <div class="flex flex-wrap items-center gap-2">
+                    <h1 class="text-xl font-semibold tracking-tight">
+                        {{ location.name }}
+                    </h1>
+                    <Badge variant="secondary">{{ location.kindLabel }}</Badge>
+                </div>
+                <p
+                    v-if="location.description"
+                    class="text-muted-foreground text-sm whitespace-pre-line"
+                    data-test="location-description"
+                >
+                    {{ location.description }}
+                </p>
+            </div>
+            <Button
+                v-if="kinds.length"
+                data-test="add-location-button"
+                @click="adding = true"
+            >
+                <Plus />
+                Add inside
+            </Button>
+        </header>
+
+        <section v-if="kinds.length" class="space-y-3">
+            <h2 class="font-medium wrap-anywhere">
+                Inside {{ location.name }}
+            </h2>
+
+            <p
+                v-if="!children.length"
+                class="text-muted-foreground rounded-lg border border-dashed p-6 text-center text-sm"
+                data-test="nothing-inside"
+            >
+                Nothing has been added here yet.
+            </p>
+
+            <ul v-else class="divide-y rounded-lg border">
+                <li
+                    v-for="child in children"
+                    :key="child.id"
+                    class="flex items-start justify-between gap-4 px-4 py-3"
+                    data-test="child-location"
+                >
+                    <div class="min-w-0 wrap-anywhere">
+                        <Link
+                            :href="show(child.id)"
+                            class="font-medium underline-offset-4 hover:underline"
+                            data-test="child-location-link"
+                        >
+                            {{ child.name }}
+                        </Link>
+                        <p
+                            v-if="child.description"
+                            class="text-muted-foreground text-sm whitespace-pre-line"
+                            data-test="child-location-description"
+                        >
+                            {{ child.description }}
+                        </p>
+                    </div>
+                    <Badge variant="secondary">{{ child.kindLabel }}</Badge>
+                </li>
+            </ul>
+        </section>
+
+        <LocationFormDialog
+            v-if="kinds.length"
+            v-model:open="adding"
+            :form="store.form(location.id)"
+            :title="`Add inside ${location.name}`"
+            description="Choose what it is, give it a name and, if it helps, say what it is for."
+            submit-label="Add"
+            :kinds="kinds"
+            name-placeholder="Top Cupboards"
+            description-placeholder="Baking tins and trays"
+        />
+    </div>
+</template>

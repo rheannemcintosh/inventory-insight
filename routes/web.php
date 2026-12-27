@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\ChildLocationController;
 use App\Http\Controllers\LocationController;
 use Illuminate\Support\Facades\Route;
 
@@ -8,7 +9,23 @@ Route::inertia('/', 'Welcome')->name('home');
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::inertia('dashboard', 'Dashboard')->name('dashboard');
 
-    Route::resource('locations', LocationController::class)->only(['index', 'store']);
+    // The id is limited to digits that fit in the database, so that any other
+    // address is a page that cannot be found rather than a database error.
+    Route::pattern('location', '[0-9]{1,18}');
+
+    // The same answer as for another user's location, even when it is asked for
+    // as JSON, so that nobody can tell which ids are in use.
+    $notFound = fn () => abort(404, 'Not Found');
+
+    Route::resource('locations', LocationController::class)
+        ->only(['index', 'store', 'show'])
+        ->middlewareFor('show', 'can:view,location')
+        ->missing($notFound);
+
+    Route::post('locations/{location}/locations', [ChildLocationController::class, 'store'])
+        ->middleware('can:update,location')
+        ->missing($notFound)
+        ->name('locations.children.store');
 });
 
 require __DIR__.'/settings.php';
