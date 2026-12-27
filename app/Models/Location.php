@@ -97,6 +97,26 @@ class Location extends Model
     }
 
     /**
+     * Every kind this location could be, given where it is and what is inside
+     * it, in order. A room is always a room, so it has none to choose from.
+     *
+     * @return list<LocationKind>
+     */
+    public function possibleKinds(): array
+    {
+        if ($this->parent === null) {
+            return [];
+        }
+
+        $kindsInside = $this->children()->get()->pluck('kind');
+
+        return array_values(array_filter(
+            $this->parent->kind->containableKinds(),
+            fn (LocationKind $kind): bool => $kindsInside->every($kind->canContain(...)),
+        ));
+    }
+
+    /**
      * Save the location, holding on to the ones it depends on until it is done,
      * so that they cannot be changed or deleted in another tab meanwhile.
      *
