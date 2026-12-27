@@ -40,10 +40,17 @@ class LocationController extends Controller
 
     /**
      * Show a location with what is directly inside it in name order, the path
-     * to it and the kinds that can be added to it, which is none for a box.
+     * to it and the kinds that can be added to it, which is none for a box. A
+     * room also has the tree of everything inside it.
      */
     public function show(Location $location): Response
     {
+        $isRoom = $location->kind === LocationKind::Room;
+
+        if ($isRoom) {
+            $location->loadEverythingInside();
+        }
+
         return Inertia::render('locations/Show', [
             'location' => [
                 'id' => $location->id,
@@ -53,17 +60,37 @@ class LocationController extends Controller
             ],
             'path' => $location->path()
                 ->map(fn (Location $step): array => $step->only(['id', 'name'])),
-            'children' => $location->children()->get()->inNameOrder()
+            'children' => $location->children->inNameOrder()
                 ->map(fn (Location $child): array => [
                     'id' => $child->id,
                     'name' => $child->name,
                     'description' => $child->description,
                     'kindLabel' => $child->kind->label(),
                 ]),
+            'tree' => $isRoom ? $this->treeInside($location) : null,
             'kinds' => array_map(fn (LocationKind $kind): array => [
                 'value' => $kind->value,
                 'label' => $kind->label(),
             ], $location->kind->containableKinds()),
         ]);
+    }
+
+    /**
+     * Everything inside a location, each with what is inside it in turn, and
+     * every level in name order.
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function treeInside(Location $location): array
+    {
+        return array_values($location->children->inNameOrder()
+            ->map(fn (Location $child): array => [
+                'id' => $child->id,
+                'name' => $child->name,
+                'description' => $child->description,
+                'kind' => $child->kind->value,
+                'kindLabel' => $child->kind->label(),
+                'children' => $this->treeInside($child),
+            ])->all());
     }
 }

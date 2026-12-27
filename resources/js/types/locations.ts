@@ -10,6 +10,22 @@ export type Location = Room & {
     kindLabel: string;
 };
 
+// What a location is, from App\Enums\LocationKind.
+export type LocationKind =
+    | 'room'
+    | 'furniture_group'
+    | 'furniture'
+    | 'shelf'
+    | 'drawer'
+    | 'other'
+    | 'box';
+
+// A location in the tree on a room's page, with everything inside it.
+export type LocationTreeNode = Location & {
+    kind: LocationKind;
+    children: LocationTreeNode[];
+};
+
 // One step on the way from a room down to a location.
 export type LocationPathStep = {
     id: number;
