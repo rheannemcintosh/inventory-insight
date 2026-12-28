@@ -10,7 +10,7 @@ import {
     SelectValue,
 } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
-import type { LocationKindOption } from '@/types';
+import type { LocationFormValues, LocationKindOption } from '@/types';
 
 // The fields shared by every form that saves a location. The parent wraps
 // them in its own form. The limits are checked by the server rather than with
@@ -19,6 +19,10 @@ defineProps<{
     errors: Partial<Record<string, string>>;
     // The kinds to choose from. A room has none, since it is always a room.
     kinds?: LocationKindOption[];
+    // The kind to show when it cannot be changed.
+    fixedKind?: string;
+    // The saved details, when changing a location rather than creating one.
+    initialValues?: LocationFormValues;
     namePlaceholder?: string;
     descriptionPlaceholder?: string;
 }>();
@@ -27,7 +31,7 @@ defineProps<{
 <template>
     <div v-if="kinds?.length" class="grid gap-2">
         <Label for="kind">Kind</Label>
-        <Select name="kind">
+        <Select name="kind" :default-value="initialValues?.kind">
             <SelectTrigger
                 id="kind"
                 class="w-full"
@@ -48,12 +52,21 @@ defineProps<{
         </Select>
         <InputError id="kind-error" :message="errors.kind" />
     </div>
+    <div
+        v-else-if="fixedKind"
+        class="grid gap-2 text-sm"
+        data-test="fixed-kind"
+    >
+        <p class="leading-none font-medium">Kind</p>
+        <p class="text-muted-foreground">{{ fixedKind }}</p>
+    </div>
 
     <div class="grid gap-2">
         <Label for="name">Name</Label>
         <Input
             id="name"
             name="name"
+            :default-value="initialValues?.name"
             autocomplete="off"
             :placeholder="namePlaceholder"
             :aria-invalid="errors.name ? true : undefined"
@@ -70,6 +83,7 @@ defineProps<{
         <Textarea
             id="description"
             name="description"
+            :default-value="initialValues?.description ?? undefined"
             rows="3"
             :placeholder="descriptionPlaceholder"
             :aria-invalid="errors.description ? true : undefined"

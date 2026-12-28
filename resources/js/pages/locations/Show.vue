@@ -2,6 +2,7 @@
 import { Head, Link } from '@inertiajs/vue3';
 import { Plus } from '@lucide/vue';
 import { ref } from 'vue';
+import EditLocation from '@/components/EditLocation.vue';
 import LocationFormDialog from '@/components/LocationFormDialog.vue';
 import LocationTree from '@/components/LocationTree.vue';
 import { Badge } from '@/components/ui/badge';
@@ -40,6 +41,9 @@ defineProps<{
     tree: LocationTreeNode[] | null;
     // The kinds that can go inside this location, which is none for a box.
     kinds: LocationKindOption[];
+    // This location's kind, and the kinds it can be changed to, which is none
+    // for a room.
+    edit: { kind: string; kinds: LocationKindOption[] };
 }>();
 
 const adding = ref(false);
@@ -65,14 +69,21 @@ const adding = ref(false);
                     {{ location.description }}
                 </p>
             </div>
-            <Button
-                v-if="kinds.length"
-                data-test="add-location-button"
-                @click="adding = true"
-            >
-                <Plus />
-                Add inside
-            </Button>
+            <div class="flex flex-wrap justify-end gap-2">
+                <EditLocation
+                    :location="location"
+                    :kind="edit.kind"
+                    :kinds="edit.kinds"
+                />
+                <Button
+                    v-if="kinds.length"
+                    data-test="add-location-button"
+                    @click="adding = true"
+                >
+                    <Plus />
+                    Add inside
+                </Button>
+            </div>
         </header>
 
         <section v-if="kinds.length" class="space-y-3">

@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Enums\LocationKind;
 use App\Http\Requests\StoreRoomRequest;
+use App\Http\Requests\UpdateLocationRequest;
 use App\Models\Location;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -40,8 +41,9 @@ class LocationController extends Controller
 
     /**
      * Show a location with what is directly inside it in name order, the path
-     * to it and the kinds that can be added to it, which is none for a box. A
-     * room also has the tree of everything inside it.
+     * to it, the kinds that can be added to it, which is none for a box, and
+     * the kinds it can be changed to, which is none for a room. A room also has
+     * the tree of everything inside it.
      */
     public function show(Location $location): Response
     {
@@ -68,11 +70,25 @@ class LocationController extends Controller
                     'kindLabel' => $child->kind->label(),
                 ]),
             'tree' => $isRoom ? $this->treeInside($location) : null,
-            'kinds' => array_map(fn (LocationKind $kind): array => [
-                'value' => $kind->value,
-                'label' => $kind->label(),
-            ], $location->kind->containableKinds()),
+            'kinds' => $this->kindOptions($location->kind->containableKinds()),
+            'edit' => [
+                'kind' => $location->kind->value,
+                'kinds' => $this->kindOptions($location->possibleKinds()),
+            ],
         ]);
+    }
+
+    /**
+     * Change a location's details, leaving it and everything inside it where
+     * they are.
+     */
+    public function update(UpdateLocationRequest $request, Location $location): RedirectResponse
+    {
+        $request->saveOrExplain(fn (): bool => $location->update($request->validated()));
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => __(':name updated.', ['name' => $location->name])]);
+
+        return to_route('locations.show', $location);
     }
 
     /**
@@ -92,5 +108,17 @@ class LocationController extends Controller
                 'kindLabel' => $child->kind->label(),
                 'children' => $this->treeInside($child),
             ])->all());
+    }
+
+    /**
+     * @param  list<LocationKind>  $kinds
+     * @return list<array{value: string, label: string}>
+     */
+    private function kindOptions(array $kinds): array
+    {
+        return array_map(fn (LocationKind $kind): array => [
+            'value' => $kind->value,
+            'label' => $kind->label(),
+        ], $kinds);
     }
 }

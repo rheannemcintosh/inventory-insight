@@ -26,6 +26,13 @@ export type LocationTreeNode = Location & {
     children: LocationTreeNode[];
 };
 
+// What a form that changes a location starts with.
+export type LocationFormValues = {
+    kind: string;
+    name: string;
+    description: string | null;
+};
+
 // One step on the way from a room down to a location.
 export type LocationPathStep = {
     id: number;
