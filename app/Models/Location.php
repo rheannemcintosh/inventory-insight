@@ -73,6 +73,16 @@ class Location extends Model
     }
 
     /**
+     * Load everything inside this location, at every level, with one query for
+     * each level however many locations there are. The last level loaded is
+     * always empty, so that reading what is inside a box needs no more queries.
+     */
+    public function loadEverythingInside(): static
+    {
+        return $this->load(implode('.', array_fill(0, LocationKind::Box->level(), 'children')));
+    }
+
+    /**
      * The way to this location, from its room down to the location itself.
      */
     public function path(): LocationCollection

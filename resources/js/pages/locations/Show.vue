@@ -3,11 +3,17 @@ import { Head, Link } from '@inertiajs/vue3';
 import { Plus } from '@lucide/vue';
 import { ref } from 'vue';
 import LocationFormDialog from '@/components/LocationFormDialog.vue';
+import LocationTree from '@/components/LocationTree.vue';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { index, show } from '@/routes/locations';
 import { store } from '@/routes/locations/children';
-import type { Location, LocationKindOption, LocationPathStep } from '@/types';
+import type {
+    Location,
+    LocationKindOption,
+    LocationPathStep,
+    LocationTreeNode,
+} from '@/types';
 
 defineOptions({
     layout: ({ path }: { path: LocationPathStep[] }) => ({
@@ -30,6 +36,8 @@ defineProps<{
     path: LocationPathStep[];
     // What is directly inside this location, in name order.
     children: Location[];
+    // Everything inside a room, or null when this location is not a room.
+    tree: LocationTreeNode[] | null;
     // The kinds that can go inside this location, which is none for a box.
     kinds: LocationKindOption[];
 }>();
@@ -79,6 +87,12 @@ const adding = ref(false);
             >
                 Nothing has been added here yet.
             </p>
+
+            <LocationTree
+                v-else-if="tree"
+                :locations="tree"
+                class="rounded-lg border p-2"
+            />
 
             <ul v-else class="divide-y rounded-lg border">
                 <li
