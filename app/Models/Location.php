@@ -2,10 +2,12 @@
 
 namespace App\Models;
 
+use App\Collections\LocationCollection;
 use App\Enums\LocationKind;
 use App\Exceptions\InvalidLocationPlacement;
 use Carbon\CarbonImmutable;
 use Database\Factories\LocationFactory;
+use Illuminate\Database\Eloquent\Attributes\CollectedBy;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -26,6 +28,7 @@ use Illuminate\Support\Facades\DB;
  * @property CarbonImmutable|null $created_at
  * @property CarbonImmutable|null $updated_at
  */
+#[CollectedBy(LocationCollection::class)]
 #[Fillable(['kind', 'name', 'description'])]
 class Location extends Model
 {
