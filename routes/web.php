@@ -18,7 +18,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     $notFound = fn () => abort(404, 'Not Found');
 
     Route::resource('locations', LocationController::class)
-        ->only(['index', 'store', 'show', 'update'])
+        ->only(['index', 'store', 'show', 'update', 'destroy'])
         ->middlewareFor('show', 'can:view,location')
         ->middlewareFor('update', 'can:update,location')
         ->missing($notFound);

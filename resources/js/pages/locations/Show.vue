@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { Head, Link } from '@inertiajs/vue3';
-import { Plus } from '@lucide/vue';
+import { Plus, Trash2 } from '@lucide/vue';
 import { ref } from 'vue';
+import DeleteLocationDialog from '@/components/DeleteLocationDialog.vue';
 import EditLocation from '@/components/EditLocation.vue';
 import LocationFormDialog from '@/components/LocationFormDialog.vue';
 import LocationTree from '@/components/LocationTree.vue';
@@ -44,9 +45,12 @@ defineProps<{
     // This location's kind, and the kinds it can be changed to, which is none
     // for a room.
     edit: { kind: string; kinds: LocationKindOption[] };
+    // How many locations are inside this one, counting every level.
+    insideCount: number;
 }>();
 
 const adding = ref(false);
+const deleting = ref(false);
 </script>
 
 <template>
@@ -82,6 +86,14 @@ const adding = ref(false);
                 >
                     <Plus />
                     Add inside
+                </Button>
+                <Button
+                    variant="outline"
+                    data-test="delete-location-button"
+                    @click="deleting = true"
+                >
+                    <Trash2 />
+                    Delete
                 </Button>
             </div>
         </header>
@@ -143,6 +155,12 @@ const adding = ref(false);
             :kinds="kinds"
             name-placeholder="Top Cupboards"
             description-placeholder="Baking tins and trays"
+        />
+
+        <DeleteLocationDialog
+            v-model:open="deleting"
+            :location="location"
+            :inside-count="insideCount"
         />
     </div>
 </template>
