@@ -1,0 +1,156 @@
+<?php
+
+namespace App\Models;
+
+use App\Enums\LocationKind;
+use App\Exceptions\InvalidLocationPlacement;
+use Carbon\CarbonImmutable;
+use Database\Factories\LocationFactory;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * A room, or somewhere inside one, such as a piece of furniture, a shelf or a
+ * box. Every location except a room is inside another one.
+ *
+ * @property int $id
+ * @property int $user_id
+ * @property int|null $parent_id
+ * @property LocationKind $kind
+ * @property string $name
+ * @property string|null $description
+ * @property CarbonImmutable|null $created_at
+ * @property CarbonImmutable|null $updated_at
+ */
+#[Fillable(['kind', 'name', 'description'])]
+class Location extends Model
+{
+    /** @use HasFactory<LocationFactory> */
+    use HasFactory;
+
+    protected static function booted(): void
+    {
+        static::saving(function (Location $location): void {
+            if ($location->isDirty(['user_id', 'parent_id', 'kind'])) {
+                $location->ensurePlacementIsValid();
+            }
+        });
+    }
+
+    /**
+     * @return BelongsTo<User, $this>
+     */
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
+    }
+
+    /**
+     * The location this one is directly inside, or null for a room.
+     *
+     * @return BelongsTo<Location, $this>
+     */
+    public function parent(): BelongsTo
+    {
+        return $this->belongsTo(self::class, 'parent_id');
+    }
+
+    /**
+     * The locations directly inside this one.
+     *
+     * @return HasMany<Location, $this>
+     */
+    public function children(): HasMany
+    {
+        return $this->hasMany(self::class, 'parent_id');
+    }
+
+    /**
+     * Save the location, holding on to the ones it depends on until it is done,
+     * so that they cannot be changed or deleted in another tab meanwhile.
+     *
+     * @param  array<string, mixed>  $options
+     *
+     * @throws InvalidLocationPlacement
+     */
+    public function save(array $options = []): bool
+    {
+        return DB::transaction(fn (): bool => parent::save($options));
+    }
+
+    /**
+     * Delete everything inside this location, deepest first, and then the
+     * location itself. SQL Server does not allow a cascading foreign key from
+     * a table to itself, so the database cannot do it.
+     */
+    public function delete(): ?bool
+    {
+        return DB::transaction(function (): ?bool {
+            // Nothing can be added inside it once this has the lock.
+            self::query()->whereKey($this->id)->lockForUpdate()->first();
+
+            $this->children()->get()->each(fn (Location $child): ?bool => $child->delete());
+
+            return parent::delete();
+        });
+    }
+
+    /**
+     * Check that this location is somewhere it can go, and that everything
+     * already inside it still can be.
+     *
+     * @throws InvalidLocationPlacement
+     */
+    private function ensurePlacementIsValid(): void
+    {
+        if ($this->kind === LocationKind::Room) {
+            if ($this->parent_id !== null) {
+                throw InvalidLocationPlacement::roomInsideLocation();
+            }
+        } elseif ($this->parent_id === null) {
+            throw InvalidLocationPlacement::notInsideLocation($this->kind);
+        } elseif ($this->parent_id === $this->id) {
+            throw InvalidLocationPlacement::insideItself();
+        } else {
+            // Fetched again because a loaded parent can be out of date, and
+            // locked so that it stays as it is until this one is saved.
+            self::ensureCanContain($this->parent()->lockForUpdate()->firstOrFail(), $this);
+        }
+
+        if ($this->exists) {
+            self::query()->whereKey($this->id)->lockForUpdate()->first();
+
+            $this->children()->get()->each(fn (Location $child) => self::ensureCanContain($this, $child));
+        }
+    }
+
+    /**
+     * @throws InvalidLocationPlacement
+     */
+    private static function ensureCanContain(Location $parent, Location $child): void
+    {
+        if ($parent->user_id !== $child->user_id) {
+            throw InvalidLocationPlacement::insideAnotherUsersLocation();
+        }
+
+        if (! $parent->kind->canContain($child->kind)) {
+            throw InvalidLocationPlacement::kindCannotContain($parent->kind, $child->kind);
+        }
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return [
+            'user_id' => 'integer',
+            'parent_id' => 'integer',
+            'kind' => LocationKind::class,
+        ];
+    }
+}
