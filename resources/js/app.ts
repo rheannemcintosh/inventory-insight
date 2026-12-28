@@ -1,4 +1,4 @@
-import { createInertiaApp } from '@inertiajs/vue3';
+import { createInertiaApp, router } from '@inertiajs/vue3';
 import { initializeTheme } from '@/composables/useAppearance';
 import AppLayout from '@/layouts/AppLayout.vue';
 import AuthLayout from '@/layouts/AuthLayout.vue';
@@ -36,3 +36,21 @@ initializeTheme();
 
 // This will listen for flash toast data from the server...
 initializeFlashToast();
+
+// The browser's Back and Forward buttons show a page as it was when it was left,
+// so fetch it again in case something on it has changed since.
+router.on('navigate', ({ detail }) => {
+    if (detail.type !== 'history') {
+        return;
+    }
+
+    router.reload({
+        // It can't be shown any more, such as when it has been deleted, so load
+        // it in full to show why.
+        onHttpException: () => {
+            window.location.reload();
+
+            return false;
+        },
+    });
+});

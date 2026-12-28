@@ -4,3 +4,20 @@ export type Room = {
     name: string;
     description: string | null;
 };
+
+// A location on its own page or in the list of what is inside another one.
+export type Location = Room & {
+    kindLabel: string;
+};
+
+// One step on the way from a room down to a location.
+export type LocationPathStep = {
+    id: number;
+    name: string;
+};
+
+// A kind of location to choose from, from App\Enums\LocationKind.
+export type LocationKindOption = {
+    value: string;
+    label: string;
+};

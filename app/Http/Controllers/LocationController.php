@@ -37,4 +37,33 @@ class LocationController extends Controller
 
         return to_route('locations.index');
     }
+
+    /**
+     * Show a location with what is directly inside it in name order, the path
+     * to it and the kinds that can be added to it, which is none for a box.
+     */
+    public function show(Location $location): Response
+    {
+        return Inertia::render('locations/Show', [
+            'location' => [
+                'id' => $location->id,
+                'name' => $location->name,
+                'description' => $location->description,
+                'kindLabel' => $location->kind->label(),
+            ],
+            'path' => $location->path()
+                ->map(fn (Location $step): array => $step->only(['id', 'name'])),
+            'children' => $location->children()->get()->inNameOrder()
+                ->map(fn (Location $child): array => [
+                    'id' => $child->id,
+                    'name' => $child->name,
+                    'description' => $child->description,
+                    'kindLabel' => $child->kind->label(),
+                ]),
+            'kinds' => array_map(fn (LocationKind $kind): array => [
+                'value' => $kind->value,
+                'label' => $kind->label(),
+            ], $location->kind->containableKinds()),
+        ]);
+    }
 }

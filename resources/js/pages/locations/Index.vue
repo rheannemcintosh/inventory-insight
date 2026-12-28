@@ -1,11 +1,11 @@
 <script setup lang="ts">
-import { Head } from '@inertiajs/vue3';
+import { Head, Link } from '@inertiajs/vue3';
 import { House, Plus } from '@lucide/vue';
 import { ref } from 'vue';
 import Heading from '@/components/Heading.vue';
 import LocationFormDialog from '@/components/LocationFormDialog.vue';
 import { Button } from '@/components/ui/button';
-import { index, store } from '@/routes/locations';
+import { index, show, store } from '@/routes/locations';
 import type { Room } from '@/types';
 
 defineOptions({
@@ -71,7 +71,13 @@ const creating = ref(false);
                 class="px-4 py-3 wrap-anywhere"
                 data-test="room"
             >
-                <p class="font-medium">{{ room.name }}</p>
+                <Link
+                    :href="show(room.id)"
+                    class="font-medium underline-offset-4 hover:underline"
+                    data-test="room-link"
+                >
+                    {{ room.name }}
+                </Link>
                 <p
                     v-if="room.description"
                     class="text-muted-foreground text-sm whitespace-pre-line"

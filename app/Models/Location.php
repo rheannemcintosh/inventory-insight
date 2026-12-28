@@ -73,6 +73,20 @@ class Location extends Model
     }
 
     /**
+     * The way to this location, from its room down to the location itself.
+     */
+    public function path(): LocationCollection
+    {
+        $path = new LocationCollection([$this]);
+
+        for ($location = $this->parent; $location !== null; $location = $location->parent) {
+            $path->prepend($location);
+        }
+
+        return $path;
+    }
+
+    /**
      * Save the location, holding on to the ones it depends on until it is done,
      * so that they cannot be changed or deleted in another tab meanwhile.
      *

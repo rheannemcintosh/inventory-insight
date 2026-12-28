@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Exceptions\InvalidLocationPlacement;
 use App\Models\Location;
 use Closure;
 use Illuminate\Contracts\Validation\ValidationRule;
@@ -71,9 +72,8 @@ abstract class LocationRequest extends FormRequest
     }
 
     /**
-     * Run the save, treating a name that was taken after it was checked, such
-     * as by a double click or a second tab, as the same mistake as any other
-     * duplicate name.
+     * Run the save, explaining anything that changed after it was checked, such
+     * as by a double click or a second tab, in the same way as any other mistake.
      *
      * @template TResult
      *
@@ -88,6 +88,8 @@ abstract class LocationRequest extends FormRequest
             return $save();
         } catch (UniqueConstraintViolationException) {
             throw ValidationException::withMessages(['name' => $this->nameTakenMessage()]);
+        } catch (InvalidLocationPlacement) {
+            throw ValidationException::withMessages(['kind' => __('That kind no longer fits here. Please choose another.')]);
         }
     }
 

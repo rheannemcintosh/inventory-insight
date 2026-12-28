@@ -11,6 +11,7 @@ import {
     DialogHeader,
     DialogTitle,
 } from '@/components/ui/dialog';
+import type { LocationKindOption } from '@/types';
 import type { RouteFormDefinition } from '@/wayfinder';
 
 // A dialog with a form that saves a location. It closes once the location is
@@ -20,6 +21,7 @@ defineProps<{
     title: string;
     description: string;
     submitLabel: string;
+    kinds?: LocationKindOption[];
     namePlaceholder?: string;
     descriptionPlaceholder?: string;
 }>();
@@ -46,6 +48,7 @@ const open = defineModel<boolean>('open', { default: false });
 
                 <LocationFormFields
                     :errors="errors"
+                    :kinds="kinds"
                     :name-placeholder="namePlaceholder"
                     :description-placeholder="descriptionPlaceholder"
                 />
