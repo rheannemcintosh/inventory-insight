@@ -16,8 +16,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Facades\DB;
 
 /**
- * A room, or somewhere inside one, such as a piece of furniture, a shelf or a
- * box. Every location except a room is inside another one.
+ * A place, such as a home or an office, or somewhere inside one, such as a room,
+ * a shelf or a box. Every location except a place is inside another one.
  *
  * @property int $id
  * @property int $user_id
@@ -53,7 +53,7 @@ class Location extends Model
     }
 
     /**
-     * The location this one is directly inside, or null for a room.
+     * The location this one is directly inside, or null for a place.
      *
      * @return BelongsTo<Location, $this>
      */
@@ -83,7 +83,7 @@ class Location extends Model
     }
 
     /**
-     * The way to this location, from its room down to the location itself.
+     * The way to this location, from its place down to the location itself.
      */
     public function path(): LocationCollection
     {
@@ -98,21 +98,44 @@ class Location extends Model
 
     /**
      * Every kind this location could be, given where it is and what is inside
-     * it, in order. A room is always a room, so it has none to choose from.
+     * it, in order. A place or a room has none to choose from.
      *
      * @return list<LocationKind>
      */
     public function possibleKinds(): array
     {
-        if ($this->parent === null) {
+        if ($this->hasFixedKind()) {
             return [];
         }
 
         $kindsInside = $this->children()->get()->pluck('kind');
 
         return array_values(array_filter(
-            $this->parent->kind->containableKinds(),
+            $this->kindsThatFitWhereItIs(),
             fn (LocationKind $kind): bool => $kindsInside->every($kind->canContain(...)),
+        ));
+    }
+
+    /**
+     * Whether this location can never become another kind. A place is always a
+     * place, and a room is always a room.
+     */
+    public function hasFixedKind(): bool
+    {
+        return in_array($this->kind, [LocationKind::Place, LocationKind::Room], true);
+    }
+
+    /**
+     * Every kind this location could be, going only by what it is inside. It
+     * cannot become a room, since it could not be changed back.
+     *
+     * @return list<LocationKind>
+     */
+    public function kindsThatFitWhereItIs(): array
+    {
+        return array_values(array_filter(
+            $this->parent?->kind->containableKinds() ?? [],
+            fn (LocationKind $kind): bool => $kind !== LocationKind::Room,
         ));
     }
 
@@ -166,9 +189,9 @@ class Location extends Model
      */
     private function ensurePlacementIsValid(): void
     {
-        if ($this->kind === LocationKind::Room) {
+        if ($this->kind === LocationKind::Place) {
             if ($this->parent_id !== null) {
-                throw InvalidLocationPlacement::roomInsideLocation();
+                throw InvalidLocationPlacement::placeInsideLocation();
             }
         } elseif ($this->parent_id === null) {
             throw InvalidLocationPlacement::notInsideLocation($this->kind);

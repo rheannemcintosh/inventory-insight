@@ -10,7 +10,7 @@ import type { Location, LocationKindOption } from '@/types';
 defineProps<{
     location: Location;
     kind: string;
-    // The kinds it can be changed to, which is none for a room.
+    // The kinds it can be changed to, which is none for a place or a room.
     kinds: LocationKindOption[];
 }>();
 

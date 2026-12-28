@@ -10,8 +10,8 @@ use Illuminate\Validation\Rule;
 
 /**
  * The same checks as creating a location, and that a new kind fits both where
- * the location is and what is inside it. A room is always a room, so a kind
- * sent for one is ignored.
+ * the location is and what is inside it. A place is always a place and a room
+ * always a room, so a kind sent for one is ignored.
  */
 class UpdateLocationRequest extends LocationRequest
 {
@@ -20,9 +20,9 @@ class UpdateLocationRequest extends LocationRequest
      */
     public function rules(): array
     {
-        $parent = $this->parentLocation();
+        $location = $this->ignoredLocation();
 
-        if ($parent === null) {
+        if ($location->hasFixedKind()) {
             return parent::rules();
         }
 
@@ -31,7 +31,7 @@ class UpdateLocationRequest extends LocationRequest
                 'bail',
                 'required',
                 'string',
-                Rule::in($parent->kind->containableKinds()),
+                Rule::in($location->kindsThatFitWhereItIs()),
                 $this->canHoldWhatIsInside(...),
             ],
             ...parent::rules(),

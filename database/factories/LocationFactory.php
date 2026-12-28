@@ -8,7 +8,7 @@ use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
- * A room by default. Every other kind must also be given somewhere to be, such
+ * A place by default. Every other kind must also be given somewhere to be, such
  * as `Location::factory()->box()->inside($shelf)`.
  *
  * @extends Factory<Location>
@@ -23,10 +23,15 @@ class LocationFactory extends Factory
         return [
             'user_id' => User::factory(),
             'parent_id' => null,
-            'kind' => LocationKind::Room,
+            'kind' => LocationKind::Place,
             'name' => fake()->unique()->words(3, true),
             'description' => null,
         ];
+    }
+
+    public function place(): static
+    {
+        return $this->kind(LocationKind::Place);
     }
 
     public function room(): static

@@ -17,7 +17,8 @@ import type { LocationFormValues, LocationKindOption } from '@/types';
 // maxlength, which would cut off pasted text without saying so.
 defineProps<{
     errors: Partial<Record<string, string>>;
-    // The kinds to choose from. A room has none, since it is always a room.
+    // The kinds to choose from. A place or a room has none, since its
+    // kind never changes.
     kinds?: LocationKindOption[];
     // The kind to show when it cannot be changed.
     fixedKind?: string;

@@ -3,11 +3,13 @@
 namespace App\Enums;
 
 /**
- * What a location is, from a whole room down to a single box. The cases are in
+ * What a location is, from a whole place, such as a home or an
+ * office, down to a single box. The cases are in
  * order from the highest level to the lowest.
  */
 enum LocationKind: string
 {
+    case Place = 'place';
     case Room = 'room';
     case FurnitureGroup = 'furniture_group';
     case Furniture = 'furniture';
@@ -23,17 +25,19 @@ enum LocationKind: string
     public function level(): int
     {
         return match ($this) {
-            self::Room => 1,
-            self::FurnitureGroup => 2,
-            self::Furniture => 3,
-            self::Shelf, self::Drawer, self::Other => 4,
-            self::Box => 5,
+            self::Place => 1,
+            self::Room => 2,
+            self::FurnitureGroup => 3,
+            self::Furniture => 4,
+            self::Shelf, self::Drawer, self::Other => 5,
+            self::Box => 6,
         };
     }
 
     public function label(): string
     {
         return match ($this) {
+            self::Place => __('Place'),
             self::Room => __('Room'),
             self::FurnitureGroup => __('Furniture Group'),
             self::Furniture => __('Furniture'),
