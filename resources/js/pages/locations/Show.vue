@@ -6,6 +6,7 @@ import DeleteLocationDialog from '@/components/DeleteLocationDialog.vue';
 import EditLocation from '@/components/EditLocation.vue';
 import LocationFormDialog from '@/components/LocationFormDialog.vue';
 import LocationTree from '@/components/LocationTree.vue';
+import MoveLocation from '@/components/MoveLocation.vue';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { index, show } from '@/routes/locations';
@@ -78,6 +79,11 @@ const deleting = ref(false);
                     :location="location"
                     :kind="edit.kind"
                     :kinds="edit.kinds"
+                />
+                <MoveLocation
+                    v-if="edit.kind !== 'place'"
+                    :location="location"
+                    :current-path="path.slice(0, -1).map((step) => step.name)"
                 />
                 <Button
                     v-if="kinds.length"

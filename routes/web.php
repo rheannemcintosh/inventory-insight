@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\ChildLocationController;
 use App\Http\Controllers\LocationController;
+use App\Http\Controllers\LocationParentController;
 use Illuminate\Support\Facades\Route;
 
 Route::inertia('/', 'Welcome')->name('home');
@@ -27,6 +28,11 @@ Route::middleware(['auth', 'verified'])->group(function () {
         ->middleware('can:update,location')
         ->missing($notFound)
         ->name('locations.children.store');
+
+    Route::patch('locations/{location}/parent', [LocationParentController::class, 'update'])
+        ->middleware('can:update,location')
+        ->missing($notFound)
+        ->name('locations.parent.update');
 });
 
 require __DIR__.'/settings.php';

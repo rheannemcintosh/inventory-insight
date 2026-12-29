@@ -40,6 +40,13 @@ export type LocationPathStep = {
     name: string;
 };
 
+// Somewhere a location can be moved to, with the names on the way to it from
+// its place down to the location itself.
+export type LocationDestination = {
+    id: number;
+    path: string[];
+};
+
 // A kind of location to choose from, from App\Enums\LocationKind.
 export type LocationKindOption = {
     value: string;
