@@ -34,16 +34,16 @@ defineOptions({
 
 defineProps<{
     location: Location;
-    // From the room down to this location.
+    // From the place down to this location.
     path: LocationPathStep[];
     // What is directly inside this location, in name order.
     children: Location[];
-    // Everything inside a room, or null when this location is not a room.
+    // Everything inside a place or a room, or null for any other location.
     tree: LocationTreeNode[] | null;
     // The kinds that can go inside this location, which is none for a box.
     kinds: LocationKindOption[];
     // This location's kind, and the kinds it can be changed to, which is none
-    // for a room.
+    // for a place or a room.
     edit: { kind: string; kinds: LocationKindOption[] };
     // How many locations are inside this one, counting every level.
     insideCount: number;
@@ -153,8 +153,14 @@ const deleting = ref(false);
             description="Choose what it is, give it a name and, if it helps, say what it is for."
             submit-label="Add"
             :kinds="kinds"
-            name-placeholder="Top Cupboards"
-            description-placeholder="Baking tins and trays"
+            :name-placeholder="
+                edit.kind === 'place' ? 'Kitchen' : 'Top Cupboards'
+            "
+            :description-placeholder="
+                edit.kind === 'place'
+                    ? 'Food, crockery and cooking equipment'
+                    : 'Baking tins and trays'
+            "
         />
 
         <DeleteLocationDialog

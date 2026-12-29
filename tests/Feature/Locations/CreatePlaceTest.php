@@ -10,46 +10,46 @@ use Inertia\Testing\AssertableInertia;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
-class CreateRoomTest extends TestCase
+class CreatePlaceTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_guests_cannot_create_a_room()
+    public function test_guests_cannot_create_a_place()
     {
-        $this->post(route('locations.store'), ['name' => 'Kitchen'])
+        $this->post(route('locations.store'), ['name' => 'Current Flat'])
             ->assertRedirect(route('login'));
 
         $this->assertDatabaseEmpty('locations');
     }
 
-    public function test_a_created_room_appears_in_the_list()
+    public function test_a_created_place_appears_in_the_list()
     {
         $user = User::factory()->create();
 
         $this->actingAs($user)
             ->followingRedirects()
-            ->post(route('locations.store'), ['name' => 'Kitchen'])
+            ->post(route('locations.store'), ['name' => 'Current Flat'])
             ->assertOk()
             ->assertInertia(fn (AssertableInertia $page) => $page
                 ->component('locations/Index')
-                ->has('rooms', 1)
-                ->where('rooms.0.name', 'Kitchen')
-                ->hasFlash('toast', ['type' => 'success', 'message' => 'Room created.']));
+                ->has('places', 1)
+                ->where('places.0.name', 'Current Flat')
+                ->hasFlash('toast', ['type' => 'success', 'message' => 'Place created.']));
 
-        $room = $user->rooms()->sole();
-        $this->assertSame(LocationKind::Room, $room->kind);
-        $this->assertNull($room->parent_id);
+        $place = $user->places()->sole();
+        $this->assertSame(LocationKind::Place, $place->kind);
+        $this->assertNull($place->parent_id);
     }
 
-    public function test_a_room_can_have_a_description()
+    public function test_a_place_can_have_a_description()
     {
         $user = User::factory()->create();
 
         $this->actingAs($user)
             ->followingRedirects()
-            ->post(route('locations.store'), ['name' => 'Kitchen', 'description' => 'Food, crockery and cooking equipment'])
+            ->post(route('locations.store'), ['name' => 'Current Flat', 'description' => 'Where I live until the move'])
             ->assertInertia(fn (AssertableInertia $page) => $page
-                ->where('rooms.0.description', 'Food, crockery and cooking equipment'));
+                ->where('places.0.description', 'Where I live until the move'));
     }
 
     public function test_the_description_can_be_left_empty()
@@ -57,11 +57,11 @@ class CreateRoomTest extends TestCase
         $user = User::factory()->create();
 
         $this->actingAs($user)
-            ->post(route('locations.store'), ['name' => 'Kitchen', 'description' => ''])
+            ->post(route('locations.store'), ['name' => 'Current Flat', 'description' => ''])
             ->assertSessionHasNoErrors()
             ->assertRedirect(route('locations.index'));
 
-        $this->assertNull($user->rooms()->sole()->description);
+        $this->assertNull($user->places()->sole()->description);
     }
 
     public function test_the_longest_name_and_description_are_saved_in_full()
@@ -74,16 +74,16 @@ class CreateRoomTest extends TestCase
             ->post(route('locations.store'), ['name' => $name, 'description' => $description])
             ->assertSessionHasNoErrors();
 
-        $room = $user->rooms()->sole();
-        $this->assertSame($name, $room->name);
-        $this->assertSame($description, $room->description);
+        $place = $user->places()->sole();
+        $this->assertSame($name, $place->name);
+        $this->assertSame($description, $place->description);
     }
 
     /**
      * @param  array<string, mixed>  $input
      */
-    #[DataProvider('invalidRooms')]
-    public function test_an_invalid_room_is_explained_and_not_saved(array $input, string $field, string $message)
+    #[DataProvider('invalidPlaces')]
+    public function test_an_invalid_place_is_explained_and_not_saved(array $input, string $field, string $message)
     {
         $this->actingAs(User::factory()->create())
             ->from(route('locations.index'))
@@ -97,7 +97,7 @@ class CreateRoomTest extends TestCase
     /**
      * @return array<string, array{array<string, mixed>, string, string}>
      */
-    public static function invalidRooms(): array
+    public static function invalidPlaces(): array
     {
         $nameTooLong = 'The name cannot be longer than 100 characters.';
         $descriptionTooLong = 'The description cannot be longer than 255 characters.';
@@ -109,12 +109,12 @@ class CreateRoomTest extends TestCase
             'a name of 101 characters' => [['name' => str_repeat('a', 101)], 'name', $nameTooLong],
             'a name of emoji too long for the database' => [['name' => str_repeat('📦', 51)], 'name', $nameTooLong],
             'a name that is not valid text' => [['name' => "Kit\xFFchen"], 'name', 'That contains characters that cannot be saved.'],
-            'a description that is not valid text' => [['name' => 'Kitchen', 'description' => "Kit\xFFchen"], 'description', 'That contains characters that cannot be saved.'],
-            'a description of 256 characters' => [['name' => 'Kitchen', 'description' => str_repeat('a', 256)], 'description', $descriptionTooLong],
+            'a description that is not valid text' => [['name' => 'Current Flat', 'description' => "Kit\xFFchen"], 'description', 'That contains characters that cannot be saved.'],
+            'a description of 256 characters' => [['name' => 'Current Flat', 'description' => str_repeat('a', 256)], 'description', $descriptionTooLong],
         ];
     }
 
-    public function test_a_room_can_have_the_same_name_as_another_apart_from_an_emoji()
+    public function test_a_place_can_have_the_same_name_as_another_apart_from_an_emoji()
     {
         $user = User::factory()->create();
         Location::factory()->for($user)->create(['name' => 'Box']);
@@ -127,14 +127,14 @@ class CreateRoomTest extends TestCase
     }
 
     #[DataProvider('sameNames')]
-    public function test_a_room_cannot_have_the_same_name_as_another_in_any_case(string $name)
+    public function test_a_place_cannot_have_the_same_name_as_another_in_any_case(string $name)
     {
         $user = User::factory()->create();
-        Location::factory()->for($user)->create(['name' => 'Kitchen']);
+        Location::factory()->for($user)->create(['name' => 'Current Flat']);
 
         $this->actingAs($user)
             ->post(route('locations.store'), ['name' => $name])
-            ->assertSessionHasErrors(['name' => 'You already have a room with that name.']);
+            ->assertSessionHasErrors(['name' => 'You already have a place with that name.']);
 
         $this->assertDatabaseCount('locations', 1);
     }
@@ -145,10 +145,10 @@ class CreateRoomTest extends TestCase
     public static function sameNames(): array
     {
         return [
-            'the same case' => ['Kitchen'],
-            'lower case' => ['kitchen'],
-            'upper case' => ['KITCHEN'],
-            'spaces around it' => ['  Kitchen  '],
+            'the same case' => ['Current Flat'],
+            'lower case' => ['current flat'],
+            'upper case' => ['CURRENT FLAT'],
+            'spaces around it' => ['  Current Flat  '],
         ];
     }
 
@@ -156,7 +156,7 @@ class CreateRoomTest extends TestCase
     {
         $user = User::factory()->create();
 
-        // Another tab creates the same room between the check and the save.
+        // Another tab creates the same place between the check and the save.
         Location::creating(function (Location $location): void {
             Location::withoutEvents(fn () => Location::factory()->create([
                 'user_id' => $location->user_id,
@@ -165,27 +165,27 @@ class CreateRoomTest extends TestCase
         });
 
         $this->actingAs($user)
-            ->post(route('locations.store'), ['name' => 'Kitchen'])
-            ->assertSessionHasErrors(['name' => 'You already have a room with that name.']);
+            ->post(route('locations.store'), ['name' => 'Current Flat'])
+            ->assertSessionHasErrors(['name' => 'You already have a place with that name.']);
 
         // The other tab is imitated inside the same transaction, so undoing the
-        // failed save undoes its room as well.
+        // failed save undoes its place as well.
         $this->assertDatabaseEmpty('locations');
     }
 
-    public function test_a_room_can_have_the_same_name_as_another_users_room()
+    public function test_a_place_can_have_the_same_name_as_another_users_place()
     {
         $user = User::factory()->create();
-        Location::factory()->create(['name' => 'Kitchen']);
+        Location::factory()->create(['name' => 'Current Flat']);
 
         $this->actingAs($user)
-            ->post(route('locations.store'), ['name' => 'Kitchen'])
+            ->post(route('locations.store'), ['name' => 'Current Flat'])
             ->assertSessionHasNoErrors();
 
-        $this->assertSame('Kitchen', $user->rooms()->sole()->name);
+        $this->assertSame('Current Flat', $user->places()->sole()->name);
     }
 
-    public function test_a_room_can_have_the_same_name_as_something_inside_another_room()
+    public function test_a_place_can_have_the_same_name_as_something_inside_another_place()
     {
         $user = User::factory()->create();
         Location::factory()->other()->inside(Location::factory()->for($user)->create())->create(['name' => 'Pantry']);
@@ -194,24 +194,24 @@ class CreateRoomTest extends TestCase
             ->post(route('locations.store'), ['name' => 'Pantry'])
             ->assertSessionHasNoErrors();
 
-        $this->assertSame(2, $user->rooms()->count());
+        $this->assertSame(2, $user->places()->count());
     }
 
-    public function test_a_room_is_always_created_as_the_users_own_room()
+    public function test_a_place_is_always_created_as_the_users_own_place()
     {
         $user = User::factory()->create();
-        $othersRoom = Location::factory()->create();
+        $othersPlace = Location::factory()->create();
 
         $this->actingAs($user)
             ->post(route('locations.store'), [
-                'name' => 'Kitchen',
+                'name' => 'Current Flat',
                 'kind' => 'box',
-                'user_id' => $othersRoom->user_id,
-                'parent_id' => $othersRoom->id,
+                'user_id' => $othersPlace->user_id,
+                'parent_id' => $othersPlace->id,
             ])
             ->assertSessionHasNoErrors();
 
-        $this->assertSame(LocationKind::Room, $user->rooms()->sole()->kind);
-        $this->assertSame(1, $othersRoom->user->locations()->count());
+        $this->assertSame(LocationKind::Place, $user->places()->sole()->kind);
+        $this->assertSame(1, $othersPlace->user->locations()->count());
     }
 }

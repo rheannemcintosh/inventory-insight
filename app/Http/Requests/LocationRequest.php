@@ -22,7 +22,7 @@ abstract class LocationRequest extends FormRequest
     private const DESCRIPTION_MAX_LENGTH = 255;
 
     /**
-     * The location being saved into, or null for a room.
+     * The location being saved into, or null for a place.
      */
     abstract protected function parentLocation(): ?Location;
 
@@ -95,7 +95,7 @@ abstract class LocationRequest extends FormRequest
 
     protected function nameTakenMessage(): string
     {
-        return __('You already have a room with that name.');
+        return __('You already have a place with that name.');
     }
 
     /**

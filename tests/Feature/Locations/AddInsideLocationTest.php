@@ -18,22 +18,22 @@ class AddInsideLocationTest extends TestCase
 
     public function test_guests_cannot_add_anything()
     {
-        $room = Location::factory()->create();
+        $place = Location::factory()->create();
 
-        $this->post(route('locations.children.store', $room), ['kind' => 'box', 'name' => 'Box 1'])
+        $this->post(route('locations.children.store', $place), ['kind' => 'box', 'name' => 'Box 1'])
             ->assertRedirect(route('login'));
 
         $this->assertDatabaseCount('locations', 1);
     }
 
     #[DataProvider('kinds')]
-    public function test_every_kind_can_be_added_directly_to_a_room(LocationKind $kind, string $label)
+    public function test_every_kind_can_be_added_directly_to_a_place(LocationKind $kind, string $label)
     {
-        $room = Location::factory()->create();
+        $place = Location::factory()->create();
 
-        $this->actingAs($room->user)
+        $this->actingAs($place->user)
             ->followingRedirects()
-            ->post(route('locations.children.store', $room), [
+            ->post(route('locations.children.store', $place), [
                 'kind' => $kind->value,
                 'name' => 'Something',
                 'description' => 'Baking tins and trays',
@@ -41,16 +41,16 @@ class AddInsideLocationTest extends TestCase
             ->assertOk()
             ->assertInertia(fn (AssertableInertia $page) => $page
                 ->component('locations/Show')
-                ->where('location.id', $room->id)
+                ->where('location.id', $place->id)
                 ->has('children', 1)
                 ->where('children.0.name', 'Something')
                 ->where('children.0.description', 'Baking tins and trays')
                 ->where('children.0.kindLabel', $label)
                 ->hasFlash('toast', ['type' => 'success', 'message' => 'Something added.']));
 
-        $child = $room->children()->sole();
+        $child = $place->children()->sole();
         $this->assertSame($kind, $child->kind);
-        $this->assertSame($room->user_id, $child->user_id);
+        $this->assertSame($place->user_id, $child->user_id);
     }
 
     /**
@@ -59,6 +59,7 @@ class AddInsideLocationTest extends TestCase
     public static function kinds(): array
     {
         return [
+            'room' => [LocationKind::Room, 'Room'],
             'furniture group' => [LocationKind::FurnitureGroup, 'Furniture Group'],
             'furniture' => [LocationKind::Furniture, 'Furniture'],
             'shelf' => [LocationKind::Shelf, 'Shelf'],
@@ -72,13 +73,13 @@ class AddInsideLocationTest extends TestCase
      * @param  list<array{string, string}>  $inside
      */
     #[DataProvider('exampleStructures')]
-    public function test_the_example_structures_can_be_added_and_opened_from_top_to_bottom(string $room, array $inside)
+    public function test_the_example_structures_can_be_added_and_opened_from_top_to_bottom(string $place, array $inside)
     {
         $user = User::factory()->create();
         $this->actingAs($user);
 
-        $this->post(route('locations.store'), ['name' => $room])->assertSessionHasNoErrors();
-        $location = $user->rooms()->sole();
+        $this->post(route('locations.store'), ['name' => $place])->assertSessionHasNoErrors();
+        $location = $user->places()->sole();
 
         foreach ($inside as [$kind, $name]) {
             $this->post(route('locations.children.store', $location), ['kind' => $kind, 'name' => $name])
@@ -97,7 +98,7 @@ class AddInsideLocationTest extends TestCase
 
         $this->get(route('locations.show', $location))
             ->assertInertia(fn (AssertableInertia $page) => $page
-                ->where('path', fn ($path) => $path->pluck('name')->all() === [$room, ...array_column($inside, 1)])
+                ->where('path', fn ($path) => $path->pluck('name')->all() === [$place, ...array_column($inside, 1)])
                 ->has('children', 0)
                 ->has('kinds', 0));
     }
@@ -108,13 +109,15 @@ class AddInsideLocationTest extends TestCase
     public static function exampleStructures(): array
     {
         return [
-            'Kitchen down to Box 1' => ['Kitchen', [
+            'Kitchen down to Box 1' => ['Current Flat', [
+                ['room', 'Kitchen'],
                 ['furniture_group', 'Top Cupboards'],
                 ['furniture', 'Top Cupboard 1'],
                 ['shelf', 'Shelf 1'],
                 ['box', 'Box 1'],
             ]],
-            'Bedroom down to Box 1' => ['Bedroom', [
+            'Bedroom down to Box 1' => ['Current Flat', [
+                ['room', 'Bedroom'],
                 ['furniture_group', 'Bedside Tables'],
                 ['furniture', 'Bedside Table 2'],
                 ['drawer', 'Drawer 1'],
@@ -125,26 +128,26 @@ class AddInsideLocationTest extends TestCase
 
     public function test_the_description_can_be_left_empty()
     {
-        $room = Location::factory()->create();
+        $place = Location::factory()->create();
 
-        $this->actingAs($room->user)
-            ->post(route('locations.children.store', $room), ['kind' => 'box', 'name' => 'Box 1', 'description' => ''])
+        $this->actingAs($place->user)
+            ->post(route('locations.children.store', $place), ['kind' => 'box', 'name' => 'Box 1', 'description' => ''])
             ->assertSessionHasNoErrors();
 
-        $this->assertNull($room->children()->sole()->description);
+        $this->assertNull($place->children()->sole()->description);
     }
 
     public function test_the_longest_name_and_description_are_saved_in_full()
     {
-        $room = Location::factory()->create();
+        $place = Location::factory()->create();
         $name = str_repeat('a', 100);
         $description = str_repeat('a', 255);
 
-        $this->actingAs($room->user)
-            ->post(route('locations.children.store', $room), ['kind' => 'box', 'name' => $name, 'description' => $description])
+        $this->actingAs($place->user)
+            ->post(route('locations.children.store', $place), ['kind' => 'box', 'name' => $name, 'description' => $description])
             ->assertSessionHasNoErrors();
 
-        $box = $room->children()->sole();
+        $box = $place->children()->sole();
         $this->assertSame($name, $box->name);
         $this->assertSame($description, $box->description);
     }
@@ -155,12 +158,12 @@ class AddInsideLocationTest extends TestCase
     #[DataProvider('invalidLocations')]
     public function test_an_invalid_location_is_explained_and_not_saved(array $input, string $field, string $message)
     {
-        $room = Location::factory()->create();
+        $place = Location::factory()->create();
 
-        $this->actingAs($room->user)
-            ->from(route('locations.show', $room))
-            ->post(route('locations.children.store', $room), $input)
-            ->assertRedirect(route('locations.show', $room))
+        $this->actingAs($place->user)
+            ->from(route('locations.show', $place))
+            ->post(route('locations.children.store', $place), $input)
+            ->assertRedirect(route('locations.show', $place))
             ->assertSessionHasErrors([$field => $message]);
 
         $this->assertDatabaseCount('locations', 1);
@@ -185,7 +188,7 @@ class AddInsideLocationTest extends TestCase
     {
         $parent = Location::factory()->create();
 
-        if ($parentKind !== LocationKind::Room) {
+        if ($parentKind !== LocationKind::Place) {
             $parent = Location::factory()->kind($parentKind)->inside($parent)->create();
         }
 
@@ -202,7 +205,9 @@ class AddInsideLocationTest extends TestCase
     public static function kindsThatDoNotFit(): array
     {
         return [
+            'a place inside a place' => [LocationKind::Place, LocationKind::Place],
             'a room inside a room' => [LocationKind::Room, LocationKind::Room],
+            'a room inside furniture' => [LocationKind::Furniture, LocationKind::Room],
             'a furniture group inside furniture' => [LocationKind::Furniture, LocationKind::FurnitureGroup],
             'a drawer inside a shelf' => [LocationKind::Shelf, LocationKind::Drawer],
             'a box inside a box' => [LocationKind::Box, LocationKind::Box],
@@ -211,11 +216,11 @@ class AddInsideLocationTest extends TestCase
 
     public function test_a_name_already_used_in_the_location_is_rejected_in_any_case()
     {
-        $room = Location::factory()->create();
-        $shelf = Location::factory()->shelf()->inside($room)->create(['name' => 'Shelf 1']);
+        $place = Location::factory()->create();
+        $shelf = Location::factory()->shelf()->inside($place)->create(['name' => 'Shelf 1']);
         Location::factory()->box()->inside($shelf)->create(['name' => 'Box 1']);
 
-        $this->actingAs($room->user);
+        $this->actingAs($place->user);
 
         foreach (['Box 1', 'box 1', 'BOX 1'] as $name) {
             $this->post(route('locations.children.store', $shelf), ['kind' => 'box', 'name' => $name])
@@ -227,40 +232,57 @@ class AddInsideLocationTest extends TestCase
 
     public function test_the_same_name_can_be_used_in_a_different_location()
     {
-        $room = Location::factory()->create();
-        $shelfOne = Location::factory()->shelf()->inside($room)->create(['name' => 'Shelf 1']);
-        $shelfTwo = Location::factory()->shelf()->inside($room)->create(['name' => 'Shelf 2']);
+        $place = Location::factory()->create();
+        $shelfOne = Location::factory()->shelf()->inside($place)->create(['name' => 'Shelf 1']);
+        $shelfTwo = Location::factory()->shelf()->inside($place)->create(['name' => 'Shelf 2']);
         Location::factory()->box()->inside($shelfOne)->create(['name' => 'Box 1']);
 
-        $this->actingAs($room->user)
+        $this->actingAs($place->user)
             ->post(route('locations.children.store', $shelfTwo), ['kind' => 'box', 'name' => 'Box 1'])
             ->assertSessionHasNoErrors();
 
         $this->assertSame('Box 1', $shelfTwo->children()->sole()->name);
     }
 
+    public function test_two_places_can_each_have_a_room_with_the_same_name_but_one_place_cannot()
+    {
+        $current = Location::factory()->create(['name' => 'Current Flat']);
+        $future = Location::factory()->for($current->user)->create(['name' => 'Future Flat']);
+        Location::factory()->room()->inside($current)->create(['name' => 'Kitchen']);
+
+        $this->actingAs($current->user);
+
+        $this->post(route('locations.children.store', $future), ['kind' => 'room', 'name' => 'Kitchen'])
+            ->assertSessionHasNoErrors();
+        $this->post(route('locations.children.store', $current), ['kind' => 'room', 'name' => 'kitchen'])
+            ->assertSessionHasErrors(['name' => 'That name is already used in this location.']);
+
+        $this->assertSame('Kitchen', $future->children()->sole()->name);
+        $this->assertSame(1, $current->children()->count());
+    }
+
     public function test_a_name_taken_after_it_was_checked_is_explained_in_the_same_way()
     {
-        $room = Location::factory()->create();
+        $place = Location::factory()->create();
 
         // Another tab adds the same box between the check and the save.
-        Location::creating(function (Location $location) use ($room): void {
-            Location::withoutEvents(fn () => Location::factory()->box()->inside($room)->create(['name' => $location->name]));
+        Location::creating(function (Location $location) use ($place): void {
+            Location::withoutEvents(fn () => Location::factory()->box()->inside($place)->create(['name' => $location->name]));
         });
 
-        $this->actingAs($room->user)
-            ->post(route('locations.children.store', $room), ['kind' => 'box', 'name' => 'Box 1'])
+        $this->actingAs($place->user)
+            ->post(route('locations.children.store', $place), ['kind' => 'box', 'name' => 'Box 1'])
             ->assertSessionHasErrors(['name' => 'That name is already used in this location.']);
 
         // The other tab is imitated inside the same transaction, so undoing the
         // failed save undoes its box as well.
-        $this->assertSame(0, $room->children()->count());
+        $this->assertSame(0, $place->children()->count());
     }
 
     public function test_a_kind_that_stopped_fitting_after_it_was_checked_is_explained()
     {
-        $room = Location::factory()->create();
-        $shelf = Location::factory()->shelf()->inside($room)->create();
+        $place = Location::factory()->create();
+        $shelf = Location::factory()->shelf()->inside($place)->create();
 
         // Another tab turns the shelf into a box between the check and the save.
         DB::listen(function (QueryExecuted $query) use ($shelf): void {
@@ -269,7 +291,7 @@ class AddInsideLocationTest extends TestCase
             }
         });
 
-        $this->actingAs($room->user)
+        $this->actingAs($place->user)
             ->post(route('locations.children.store', $shelf), ['kind' => 'box', 'name' => 'Box 1'])
             ->assertSessionHasErrors(['kind' => 'That kind no longer fits here. Please choose another.']);
 
@@ -278,10 +300,10 @@ class AddInsideLocationTest extends TestCase
 
     public function test_nothing_can_be_added_to_another_users_location()
     {
-        $room = Location::factory()->create();
+        $place = Location::factory()->create();
 
         $this->actingAs(User::factory()->create())
-            ->post(route('locations.children.store', $room), ['kind' => 'box', 'name' => 'Box 1'])
+            ->post(route('locations.children.store', $place), ['kind' => 'box', 'name' => 'Box 1'])
             ->assertNotFound();
 
         $this->assertDatabaseCount('locations', 1);

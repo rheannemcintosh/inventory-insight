@@ -7,7 +7,7 @@ use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Validation\Rule;
 
 /**
- * The same checks as creating a room, and that the kind can go inside the
+ * The same checks as creating a place, and that the kind can go inside the
  * location it is being added to.
  */
 class StoreChildLocationRequest extends LocationRequest

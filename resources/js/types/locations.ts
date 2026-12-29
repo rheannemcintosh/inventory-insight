@@ -1,17 +1,18 @@
-// A room on the Locations page, with its description or null when it has none.
-export type Room = {
+// A place on the Locations page, with its description or null when it has none.
+export type Place = {
     id: number;
     name: string;
     description: string | null;
 };
 
 // A location on its own page or in the list of what is inside another one.
-export type Location = Room & {
+export type Location = Place & {
     kindLabel: string;
 };
 
 // What a location is, from App\Enums\LocationKind.
 export type LocationKind =
+    | 'place'
     | 'room'
     | 'furniture_group'
     | 'furniture'
@@ -20,7 +21,7 @@ export type LocationKind =
     | 'other'
     | 'box';
 
-// A location in the tree on a room's page, with everything inside it.
+// A location in the tree on a place's or a room's page, with everything inside it.
 export type LocationTreeNode = Location & {
     kind: LocationKind;
     children: LocationTreeNode[];
@@ -33,7 +34,7 @@ export type LocationFormValues = {
     description: string | null;
 };
 
-// One step on the way from a room down to a location.
+// One step on the way from a place down to a location.
 export type LocationPathStep = {
     id: number;
     name: string;

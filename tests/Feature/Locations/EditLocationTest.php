@@ -16,39 +16,39 @@ class EditLocationTest extends TestCase
 
     public function test_guests_cannot_edit_a_location()
     {
-        $room = Location::factory()->create(['name' => 'Kitchen']);
+        $place = Location::factory()->create(['name' => 'Current Flat']);
 
-        $this->patch(route('locations.update', $room), ['name' => 'Bathroom'])
+        $this->patch(route('locations.update', $place), ['name' => 'Changed'])
             ->assertRedirect(route('login'));
 
-        $this->assertSame('Kitchen', $room->refresh()->name);
+        $this->assertSame('Current Flat', $place->refresh()->name);
     }
 
     public function test_another_users_location_cannot_be_edited()
     {
-        $room = Location::factory()->create(['name' => 'Kitchen']);
-        $box = Location::factory()->box()->inside($room)->create(['name' => 'Box 1']);
+        $place = Location::factory()->create(['name' => 'Current Flat']);
+        $box = Location::factory()->box()->inside($place)->create(['name' => 'Box 1']);
 
         $this->actingAs(User::factory()->create());
 
-        $this->patch(route('locations.update', $room), ['name' => 'Changed'])->assertNotFound();
+        $this->patch(route('locations.update', $place), ['name' => 'Changed'])->assertNotFound();
         $this->patch(route('locations.update', $box), ['kind' => 'shelf', 'name' => 'Changed'])->assertNotFound();
 
         // An invalid change gets the same answer, so it does not show that the
         // location exists.
-        $this->patch(route('locations.update', $room), ['name' => ''])->assertNotFound();
+        $this->patch(route('locations.update', $place), ['name' => ''])->assertNotFound();
 
-        $this->assertSame('Kitchen', $room->refresh()->name);
+        $this->assertSame('Current Flat', $place->refresh()->name);
         $this->assertSame('Box 1', $box->refresh()->name);
         $this->assertSame(LocationKind::Box, $box->kind);
     }
 
     public function test_the_page_has_the_current_details_ready_to_change()
     {
-        $room = Location::factory()->create();
-        $shelf = Location::factory()->shelf()->inside($room)->create(['name' => 'Shelf 1', 'description' => 'Baking tins']);
+        $place = Location::factory()->create();
+        $shelf = Location::factory()->shelf()->inside($place)->create(['name' => 'Shelf 1', 'description' => 'Baking tins']);
 
-        $this->actingAs($room->user)
+        $this->actingAs($place->user)
             ->get(route('locations.show', $shelf))
             ->assertInertia(fn (AssertableInertia $page) => $page
                 ->where('location.name', 'Shelf 1')
@@ -58,11 +58,11 @@ class EditLocationTest extends TestCase
 
     public function test_a_new_name_is_shown_everywhere_and_everything_inside_stays_where_it_was()
     {
-        $room = Location::factory()->create(['name' => 'Kitchen']);
-        $shelf = Location::factory()->shelf()->inside($room)->create(['name' => 'Shelf 1']);
+        $place = Location::factory()->create(['name' => 'Current Flat']);
+        $shelf = Location::factory()->shelf()->inside($place)->create(['name' => 'Shelf 1']);
         $box = Location::factory()->box()->inside($shelf)->create(['name' => 'Box 1']);
 
-        $this->actingAs($room->user);
+        $this->actingAs($place->user);
 
         $this->followingRedirects()
             ->patch(route('locations.update', $shelf), ['kind' => 'shelf', 'name' => 'Top Shelf'])
@@ -74,47 +74,47 @@ class EditLocationTest extends TestCase
                 ->where('children.0.id', $box->id)
                 ->hasFlash('toast', ['type' => 'success', 'message' => 'Top Shelf updated.']));
 
-        $this->get(route('locations.show', $room))
+        $this->get(route('locations.show', $place))
             ->assertInertia(fn (AssertableInertia $page) => $page->where('children.0.name', 'Top Shelf'));
 
         $this->get(route('locations.show', $box))
             ->assertInertia(fn (AssertableInertia $page) => $page
-                ->where('path', fn ($path) => $path->pluck('name')->all() === ['Kitchen', 'Top Shelf', 'Box 1']));
+                ->where('path', fn ($path) => $path->pluck('name')->all() === ['Current Flat', 'Top Shelf', 'Box 1']));
 
-        $this->assertSame($room->id, $shelf->refresh()->parent_id);
+        $this->assertSame($place->id, $shelf->refresh()->parent_id);
         $this->assertSame($shelf->id, $box->refresh()->parent_id);
     }
 
-    public function test_a_rooms_new_name_is_shown_on_the_locations_page_and_in_the_path_of_everything_inside_it()
+    public function test_a_places_new_name_is_shown_on_the_locations_page_and_in_the_path_of_everything_inside_it()
     {
-        $room = Location::factory()->create(['name' => 'Kitchen']);
-        $shelf = Location::factory()->shelf()->inside($room)->create(['name' => 'Shelf 1']);
+        $place = Location::factory()->create(['name' => 'Current Flat']);
+        $shelf = Location::factory()->shelf()->inside($place)->create(['name' => 'Shelf 1']);
         $box = Location::factory()->box()->inside($shelf)->create(['name' => 'Box 1']);
 
-        $this->actingAs($room->user)
-            ->patch(route('locations.update', $room), ['name' => 'Utility Room'])
+        $this->actingAs($place->user)
+            ->patch(route('locations.update', $place), ['name' => 'Old Flat'])
             ->assertSessionHasNoErrors()
-            ->assertRedirect(route('locations.show', $room));
+            ->assertRedirect(route('locations.show', $place));
 
         $this->get(route('locations.index'))
-            ->assertInertia(fn (AssertableInertia $page) => $page->where('rooms.0.name', 'Utility Room'));
+            ->assertInertia(fn (AssertableInertia $page) => $page->where('places.0.name', 'Old Flat'));
 
         $this->get(route('locations.show', $box))
             ->assertInertia(fn (AssertableInertia $page) => $page
-                ->where('path', fn ($path) => $path->pluck('name')->all() === ['Utility Room', 'Shelf 1', 'Box 1']));
+                ->where('path', fn ($path) => $path->pluck('name')->all() === ['Old Flat', 'Shelf 1', 'Box 1']));
     }
 
     #[DataProvider('descriptionChanges')]
     public function test_the_description_can_be_added_changed_or_cleared(?string $before, string $sent, ?string $after)
     {
-        $room = Location::factory()->create(['name' => 'Kitchen', 'description' => $before]);
+        $place = Location::factory()->create(['name' => 'Current Flat', 'description' => $before]);
 
-        $this->actingAs($room->user)
+        $this->actingAs($place->user)
             ->followingRedirects()
-            ->patch(route('locations.update', $room), ['name' => 'Kitchen', 'description' => $sent])
+            ->patch(route('locations.update', $place), ['name' => 'Current Flat', 'description' => $sent])
             ->assertInertia(fn (AssertableInertia $page) => $page->where('location.description', $after));
 
-        $this->assertSame($after, $room->refresh()->description);
+        $this->assertSame($after, $place->refresh()->description);
     }
 
     /**
@@ -131,11 +131,11 @@ class EditLocationTest extends TestCase
 
     public function test_a_shelf_can_be_changed_to_a_drawer()
     {
-        $room = Location::factory()->create();
-        $shelf = Location::factory()->shelf()->inside($room)->create(['name' => 'Shelf 1']);
+        $place = Location::factory()->create();
+        $shelf = Location::factory()->shelf()->inside($place)->create(['name' => 'Shelf 1']);
         $box = Location::factory()->box()->inside($shelf)->create();
 
-        $this->actingAs($room->user)
+        $this->actingAs($place->user)
             ->followingRedirects()
             ->patch(route('locations.update', $shelf), ['kind' => 'drawer', 'name' => 'Shelf 1'])
             ->assertInertia(fn (AssertableInertia $page) => $page
@@ -159,7 +159,7 @@ class EditLocationTest extends TestCase
     ) {
         $parent = Location::factory()->create();
 
-        if ($parentKind !== LocationKind::Room) {
+        if ($parentKind !== LocationKind::Place) {
             $parent = Location::factory()->kind($parentKind)->inside($parent)->create();
         }
 
@@ -195,16 +195,16 @@ class EditLocationTest extends TestCase
     public static function offeredKinds(): array
     {
         return [
-            'in a room with nothing inside' => [
-                LocationKind::Room, LocationKind::Shelf, [],
+            'in a place with nothing inside' => [
+                LocationKind::Place, LocationKind::Shelf, [],
                 ['furniture_group', 'furniture', 'shelf', 'drawer', 'other', 'box'],
             ],
-            'in a room with a box inside' => [
-                LocationKind::Room, LocationKind::Shelf, [LocationKind::Box],
+            'in a place with a box inside' => [
+                LocationKind::Place, LocationKind::Shelf, [LocationKind::Box],
                 ['furniture_group', 'furniture', 'shelf', 'drawer', 'other'],
             ],
-            'in a room with a box and a shelf inside' => [
-                LocationKind::Room, LocationKind::Furniture, [LocationKind::Box, LocationKind::Shelf],
+            'in a place with a box and a shelf inside' => [
+                LocationKind::Place, LocationKind::Furniture, [LocationKind::Box, LocationKind::Shelf],
                 ['furniture_group', 'furniture'],
             ],
             'in furniture with a box inside' => [
@@ -217,12 +217,12 @@ class EditLocationTest extends TestCase
 
     public function test_a_kind_that_does_not_fit_is_explained()
     {
-        $room = Location::factory()->create();
-        $furniture = Location::factory()->furniture()->inside($room)->create();
+        $place = Location::factory()->create();
+        $furniture = Location::factory()->furniture()->inside($place)->create();
         $shelf = Location::factory()->shelf()->inside($furniture)->create(['name' => 'Shelf 1']);
         Location::factory()->box()->inside($shelf)->create();
 
-        $this->actingAs($room->user);
+        $this->actingAs($place->user);
 
         $this->patch(route('locations.update', $shelf), ['kind' => 'furniture', 'name' => 'Changed'])
             ->assertSessionHasErrors(['kind' => 'That kind cannot go where this location is.']);
@@ -234,21 +234,37 @@ class EditLocationTest extends TestCase
         $this->assertSame('Shelf 1', $shelf->name);
     }
 
-    public function test_a_room_is_offered_no_kinds_and_stays_a_room_when_one_is_sent()
+    #[DataProvider('fixedKinds')]
+    public function test_a_place_or_a_room_is_offered_no_kinds_and_stays_as_it_is_when_one_is_sent(LocationKind $kind, string $label)
     {
-        $room = Location::factory()->create(['name' => 'Kitchen']);
+        $location = Location::factory()->create(['name' => 'Before']);
 
-        $this->actingAs($room->user)
-            ->get(route('locations.show', $room))
+        if ($kind !== LocationKind::Place) {
+            $location = Location::factory()->kind($kind)->inside($location)->create(['name' => 'Before']);
+        }
+
+        $this->actingAs($location->user)
+            ->get(route('locations.show', $location))
             ->assertInertia(fn (AssertableInertia $page) => $page
-                ->where('location.kindLabel', 'Room')
+                ->where('location.kindLabel', $label)
                 ->has('edit.kinds', 0));
 
-        $this->patch(route('locations.update', $room), ['kind' => 'box', 'name' => 'Utility Room'])
+        $this->patch(route('locations.update', $location), ['kind' => 'box', 'name' => 'After'])
             ->assertSessionHasNoErrors();
 
-        $this->assertSame(LocationKind::Room, $room->refresh()->kind);
-        $this->assertSame('Utility Room', $room->name);
+        $this->assertSame($kind, $location->refresh()->kind);
+        $this->assertSame('After', $location->name);
+    }
+
+    /**
+     * @return array<string, array{LocationKind, string}>
+     */
+    public static function fixedKinds(): array
+    {
+        return [
+            'a place' => [LocationKind::Place, 'Place'],
+            'a room' => [LocationKind::Room, 'Room'],
+        ];
     }
 
     /**
@@ -257,12 +273,12 @@ class EditLocationTest extends TestCase
     #[DataProvider('invalidChanges')]
     public function test_an_invalid_change_is_explained_and_the_location_stays_as_it_was(array $input, string $field, string $message)
     {
-        $room = Location::factory()->create();
-        $shelf = Location::factory()->shelf()->inside($room)->create(['name' => 'Shelf 1', 'description' => 'Baking tins']);
-        Location::factory()->shelf()->inside($room)->create(['name' => 'Shelf 2']);
+        $place = Location::factory()->create();
+        $shelf = Location::factory()->shelf()->inside($place)->create(['name' => 'Shelf 1', 'description' => 'Baking tins']);
+        Location::factory()->shelf()->inside($place)->create(['name' => 'Shelf 2']);
         $before = $shelf->refresh()->getAttributes();
 
-        $this->actingAs($room->user)
+        $this->actingAs($place->user)
             ->from(route('locations.show', $shelf))
             ->patch(route('locations.update', $shelf), $input)
             ->assertRedirect(route('locations.show', $shelf))
@@ -286,25 +302,25 @@ class EditLocationTest extends TestCase
         ];
     }
 
-    public function test_a_room_cannot_take_the_name_of_another_room()
+    public function test_a_place_cannot_take_the_name_of_another_place()
     {
-        $room = Location::factory()->create(['name' => 'Kitchen']);
-        Location::factory()->for($room->user)->create(['name' => 'Bedroom']);
+        $place = Location::factory()->create(['name' => 'Current Flat']);
+        Location::factory()->for($place->user)->create(['name' => 'Future Flat']);
 
-        $this->actingAs($room->user)
-            ->patch(route('locations.update', $room), ['name' => 'bedroom'])
-            ->assertSessionHasErrors(['name' => 'You already have a room with that name.']);
+        $this->actingAs($place->user)
+            ->patch(route('locations.update', $place), ['name' => 'future flat'])
+            ->assertSessionHasErrors(['name' => 'You already have a place with that name.']);
 
-        $this->assertSame('Kitchen', $room->refresh()->name);
+        $this->assertSame('Current Flat', $place->refresh()->name);
     }
 
     public function test_a_name_used_somewhere_else_can_be_taken()
     {
-        $room = Location::factory()->create();
-        $shelf = Location::factory()->shelf()->inside($room)->create();
+        $place = Location::factory()->create();
+        $shelf = Location::factory()->shelf()->inside($place)->create();
         Location::factory()->box()->inside($shelf)->create(['name' => 'Box 1']);
 
-        $this->actingAs($room->user)
+        $this->actingAs($place->user)
             ->patch(route('locations.update', $shelf), ['kind' => 'shelf', 'name' => 'Box 1'])
             ->assertSessionHasNoErrors();
 
@@ -313,25 +329,25 @@ class EditLocationTest extends TestCase
 
     public function test_only_the_case_of_a_name_can_be_changed()
     {
-        $room = Location::factory()->create(['name' => 'kitchen']);
-        $shelf = Location::factory()->shelf()->inside($room)->create(['name' => 'shelf 1']);
+        $place = Location::factory()->create(['name' => 'current flat']);
+        $shelf = Location::factory()->shelf()->inside($place)->create(['name' => 'shelf 1']);
 
-        $this->actingAs($room->user);
+        $this->actingAs($place->user);
 
-        $this->patch(route('locations.update', $room), ['name' => 'Kitchen'])->assertSessionHasNoErrors();
+        $this->patch(route('locations.update', $place), ['name' => 'Current Flat'])->assertSessionHasNoErrors();
         $this->patch(route('locations.update', $shelf), ['kind' => 'shelf', 'name' => 'Shelf 1'])->assertSessionHasNoErrors();
 
-        $this->assertSame('Kitchen', $room->refresh()->name);
+        $this->assertSame('Current Flat', $place->refresh()->name);
         $this->assertSame('Shelf 1', $shelf->refresh()->name);
     }
 
     public function test_saving_with_nothing_changed_changes_nothing()
     {
-        $room = Location::factory()->create();
-        $shelf = Location::factory()->shelf()->inside($room)->create(['name' => 'Shelf 1', 'description' => 'Baking tins']);
+        $place = Location::factory()->create();
+        $shelf = Location::factory()->shelf()->inside($place)->create(['name' => 'Shelf 1', 'description' => 'Baking tins']);
         $before = $shelf->refresh()->getAttributes();
 
-        $this->actingAs($room->user)
+        $this->actingAs($place->user)
             ->patch(route('locations.update', $shelf), ['kind' => 'shelf', 'name' => 'Shelf 1', 'description' => 'Baking tins'])
             ->assertSessionHasNoErrors()
             ->assertRedirect(route('locations.show', $shelf));
@@ -341,15 +357,15 @@ class EditLocationTest extends TestCase
 
     public function test_a_name_taken_after_it_was_checked_is_explained_in_the_same_way()
     {
-        $room = Location::factory()->create();
-        $shelf = Location::factory()->shelf()->inside($room)->create(['name' => 'Shelf 1']);
+        $place = Location::factory()->create();
+        $shelf = Location::factory()->shelf()->inside($place)->create(['name' => 'Shelf 1']);
 
         // Another tab adds a location with the name between the check and the save.
-        Location::updating(function (Location $location) use ($room): void {
-            Location::withoutEvents(fn () => Location::factory()->box()->inside($room)->create(['name' => $location->name]));
+        Location::updating(function (Location $location) use ($place): void {
+            Location::withoutEvents(fn () => Location::factory()->box()->inside($place)->create(['name' => $location->name]));
         });
 
-        $this->actingAs($room->user)
+        $this->actingAs($place->user)
             ->patch(route('locations.update', $shelf), ['kind' => 'shelf', 'name' => 'Shelf 2'])
             ->assertSessionHasErrors(['name' => 'That name is already used in this location.']);
 

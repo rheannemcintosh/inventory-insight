@@ -11,41 +11,42 @@ use Inertia\Testing\AssertableInertia;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
-class RoomTreeTest extends TestCase
+class LocationTreeTest extends TestCase
 {
     use RefreshDatabase;
 
     public function test_guests_are_redirected_to_the_login_page()
     {
-        $room = Location::factory()->create();
-        Location::factory()->box()->inside($room)->create();
+        $place = Location::factory()->create();
+        Location::factory()->box()->inside($place)->create();
 
-        $this->get(route('locations.show', $room))->assertRedirect(route('login'));
+        $this->get(route('locations.show', $place))->assertRedirect(route('login'));
     }
 
-    public function test_another_users_room_cannot_be_found()
+    public function test_another_users_place_cannot_be_found()
     {
-        $room = Location::factory()->create();
-        Location::factory()->box()->inside($room)->create();
+        $place = Location::factory()->create();
+        Location::factory()->box()->inside($place)->create();
 
         $this->actingAs(User::factory()->create())
-            ->get(route('locations.show', $room))
+            ->get(route('locations.show', $place))
             ->assertNotFound();
     }
 
-    public function test_a_room_shows_every_location_under_the_one_it_is_inside_with_its_kind_and_description()
+    public function test_a_place_shows_every_location_under_the_one_it_is_inside_with_its_kind_and_description()
     {
-        $kitchen = Location::factory()->create();
+        $flat = Location::factory()->create();
+        $kitchen = Location::factory()->room()->inside($flat)->create(['name' => 'Kitchen']);
         $group = Location::factory()->furnitureGroup()->inside($kitchen)->create(['name' => 'Top Cupboards', 'description' => 'Above the worktop']);
         $furniture = Location::factory()->furniture()->inside($group)->create(['name' => 'Top Cupboard 1']);
         $shelf = Location::factory()->shelf()->inside($furniture)->create(['name' => 'Shelf 1']);
         $box = Location::factory()->box()->inside($shelf)->create(['name' => 'Box 1', 'description' => 'Baking tins']);
         $drawer = Location::factory()->drawer()->inside($kitchen)->create(['name' => 'Drawer 1']);
 
-        $this->actingAs($kitchen->user)
-            ->get(route('locations.show', $kitchen))
+        $this->actingAs($flat->user)
+            ->get(route('locations.show', $flat))
             ->assertOk()
-            ->assertInertia(fn (AssertableInertia $page) => $page->where('tree', [
+            ->assertInertia(fn (AssertableInertia $page) => $page->where('tree', [$this->node($kitchen, 'room', 'Room', [
                 $this->node($drawer, 'drawer', 'Drawer'),
                 $this->node($group, 'furniture_group', 'Furniture Group', [
                     $this->node($furniture, 'furniture', 'Furniture', [
@@ -54,59 +55,72 @@ class RoomTreeTest extends TestCase
                         ]),
                     ]),
                 ]),
+            ])]));
+    }
+
+    public function test_a_room_shows_everything_inside_it_too()
+    {
+        $kitchen = Location::factory()->room()->inside(Location::factory()->create())->create(['name' => 'Kitchen']);
+        $shelf = Location::factory()->shelf()->inside($kitchen)->create(['name' => 'Shelf 1']);
+        $box = Location::factory()->box()->inside($shelf)->create(['name' => 'Box 1']);
+
+        $this->actingAs($kitchen->user)
+            ->get(route('locations.show', $kitchen))
+            ->assertInertia(fn (AssertableInertia $page) => $page->where('tree', [
+                $this->node($shelf, 'shelf', 'Shelf', [$this->node($box, 'box', 'Box')]),
             ]));
     }
 
     public function test_every_level_is_in_name_order_with_numbers_in_counting_order()
     {
-        $room = Location::factory()->create();
+        $place = Location::factory()->create();
         $cupboards = [];
 
         foreach (['Cupboard 10', 'cupboard 2', 'Cupboard 1'] as $name) {
-            $cupboards[$name] = Location::factory()->furniture()->inside($room)->create(['name' => $name]);
+            $cupboards[$name] = Location::factory()->furniture()->inside($place)->create(['name' => $name]);
         }
 
         foreach (['Shelf 10', 'shelf 2', 'Shelf 1'] as $name) {
             Location::factory()->shelf()->inside($cupboards['Cupboard 1'])->create(['name' => $name]);
         }
 
-        $this->actingAs($room->user)
-            ->get(route('locations.show', $room))
+        $this->actingAs($place->user)
+            ->get(route('locations.show', $place))
             ->assertInertia(fn (AssertableInertia $page) => $page
                 ->where('tree', fn ($tree) => $tree->pluck('name')->all() === ['Cupboard 1', 'cupboard 2', 'Cupboard 10'])
                 ->where('tree.0.children', fn ($children) => $children->pluck('name')->all() === ['Shelf 1', 'shelf 2', 'Shelf 10']));
     }
 
-    public function test_the_tree_has_only_what_is_inside_that_room()
+    public function test_the_tree_has_only_what_is_inside_that_place()
     {
-        $room = Location::factory()->create();
-        $box = Location::factory()->box()->inside($room)->create();
+        $place = Location::factory()->create();
+        $box = Location::factory()->box()->inside($place)->create();
 
-        $otherRoom = Location::factory()->for($room->user)->create();
-        Location::factory()->box()->inside($otherRoom)->create();
+        $otherPlace = Location::factory()->for($place->user)->create();
+        Location::factory()->box()->inside($otherPlace)->create();
         Location::factory()->box()->inside(Location::factory()->create())->create();
 
-        $this->actingAs($room->user)
-            ->get(route('locations.show', $room))
+        $this->actingAs($place->user)
+            ->get(route('locations.show', $place))
             ->assertInertia(fn (AssertableInertia $page) => $page
                 ->has('tree', 1)
                 ->where('tree.0.id', $box->id));
     }
 
-    public function test_a_room_with_nothing_inside_has_an_empty_tree_and_kinds_to_add()
+    public function test_a_place_with_nothing_inside_has_an_empty_tree_and_kinds_to_add()
     {
-        $room = Location::factory()->create();
+        $place = Location::factory()->create();
 
-        $this->actingAs($room->user)
-            ->get(route('locations.show', $room))
+        $this->actingAs($place->user)
+            ->get(route('locations.show', $place))
             ->assertInertia(fn (AssertableInertia $page) => $page
                 ->where('tree', [])
                 ->has('children', 0)
-                ->has('kinds', 6));
+                ->has('kinds', 7));
     }
 
-    #[DataProvider('kindsThatAreNotRooms')]
-    public function test_only_a_room_has_a_tree(LocationKind $kind)
+    #[DataProvider('kindsWithoutATree')]
+    public function test_only_a_place_or_a_room_has_a_tree(LocationKind $kind)
     {
         $location = Location::factory()->kind($kind)->inside(Location::factory()->create())->create();
 
@@ -118,7 +132,7 @@ class RoomTreeTest extends TestCase
     /**
      * @return array<string, array{LocationKind}>
      */
-    public static function kindsThatAreNotRooms(): array
+    public static function kindsWithoutATree(): array
     {
         return [
             'a furniture group' => [LocationKind::FurnitureGroup],
@@ -132,8 +146,8 @@ class RoomTreeTest extends TestCase
 
     public function test_the_number_of_queries_does_not_grow_with_the_number_of_locations()
     {
-        $small = $this->roomWithBranches(1);
-        $large = $this->roomWithBranches(4);
+        $small = $this->placeWithBranches(1);
+        $large = $this->placeWithBranches(4);
 
         $this->assertSame($this->queriesToShow($small), $this->queriesToShow($large));
     }
@@ -157,30 +171,31 @@ class RoomTreeTest extends TestCase
     }
 
     /**
-     * A room with the given number of furniture groups, each with a location
+     * A place with the given number of rooms, each with a location
      * at every level below and two boxes at the bottom.
      */
-    private function roomWithBranches(int $branches): Location
+    private function placeWithBranches(int $branches): Location
     {
-        $room = Location::factory()->create();
+        $place = Location::factory()->create();
 
         for ($branch = 0; $branch < $branches; $branch++) {
+            $room = Location::factory()->room()->inside($place)->create();
             $group = Location::factory()->furnitureGroup()->inside($room)->create();
             $furniture = Location::factory()->furniture()->inside($group)->create();
             $shelf = Location::factory()->shelf()->inside($furniture)->create();
             Location::factory()->count(2)->box()->inside($shelf)->create();
         }
 
-        return $room;
+        return $place;
     }
 
-    private function queriesToShow(Location $room): int
+    private function queriesToShow(Location $place): int
     {
-        $this->actingAs($room->user);
+        $this->actingAs($place->user);
 
         DB::flushQueryLog();
         DB::enableQueryLog();
-        $this->get(route('locations.show', $room))->assertOk();
+        $this->get(route('locations.show', $place))->assertOk();
         DB::disableQueryLog();
 
         return count(DB::getQueryLog());

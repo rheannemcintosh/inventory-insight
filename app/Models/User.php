@@ -37,7 +37,7 @@ class User extends Authenticatable implements PasskeyUser
     use HasFactory, Notifiable, PasskeyAuthenticatable, TwoFactorAuthenticatable;
 
     /**
-     * Every location the user has, from rooms down to boxes.
+     * Every location the user has, from places down to boxes.
      *
      * @return HasMany<Location, $this>
      */
@@ -47,23 +47,23 @@ class User extends Authenticatable implements PasskeyUser
     }
 
     /**
-     * The user's rooms, which everything else is inside.
+     * The user's places, which everything else is inside.
      *
      * @return HasMany<Location, $this>
      */
-    public function rooms(): HasMany
+    public function places(): HasMany
     {
         return $this->locations()->whereNull('parent_id');
     }
 
     /**
-     * Delete the user's rooms, and with them everything inside, before the
+     * Delete the user's places, and with them everything inside, before the
      * user, since the database cannot do it on delete.
      */
     public function delete(): ?bool
     {
         return DB::transaction(function (): ?bool {
-            $this->rooms()->get()->each(fn (Location $room): ?bool => $room->delete());
+            $this->places()->get()->each(fn (Location $place): ?bool => $place->delete());
 
             return parent::delete();
         });

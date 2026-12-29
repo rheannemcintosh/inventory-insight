@@ -10,9 +10,9 @@ use DomainException;
  */
 class InvalidLocationPlacement extends DomainException
 {
-    public static function roomInsideLocation(): self
+    public static function placeInsideLocation(): self
     {
-        return new self('A room cannot be inside another location.');
+        return new self('A place cannot be inside another location.');
     }
 
     public static function notInsideLocation(LocationKind $kind): self

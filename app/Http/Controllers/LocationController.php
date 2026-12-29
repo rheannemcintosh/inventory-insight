@@ -3,7 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Enums\LocationKind;
-use App\Http\Requests\StoreRoomRequest;
+use App\Http\Requests\StorePlaceRequest;
 use App\Http\Requests\UpdateLocationRequest;
 use App\Models\Location;
 use Illuminate\Http\RedirectResponse;
@@ -14,27 +14,27 @@ use Inertia\Response;
 class LocationController extends Controller
 {
     /**
-     * Show the user's rooms in name order.
+     * Show the user's places in name order.
      */
     public function index(Request $request): Response
     {
         return Inertia::render('locations/Index', [
-            'rooms' => $request->user()->rooms()->get()->inNameOrder()
-                ->map(fn (Location $room): array => $room->only(['id', 'name', 'description'])),
+            'places' => $request->user()->places()->get()->inNameOrder()
+                ->map(fn (Location $place): array => $place->only(['id', 'name', 'description'])),
         ]);
     }
 
     /**
-     * Create a room, the only kind of location that is not inside another.
+     * Create a place, the only kind of location that is not inside another.
      */
-    public function store(StoreRoomRequest $request): RedirectResponse
+    public function store(StorePlaceRequest $request): RedirectResponse
     {
         $request->saveOrExplain(fn (): Location => $request->user()->locations()->create([
             ...$request->validated(),
-            'kind' => LocationKind::Room,
+            'kind' => LocationKind::Place,
         ]));
 
-        Inertia::flash('toast', ['type' => 'success', 'message' => __('Room created.')]);
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('Place created.')]);
 
         return to_route('locations.index');
     }
@@ -42,9 +42,9 @@ class LocationController extends Controller
     /**
      * Show a location with what is directly inside it in name order, the path
      * to it, the kinds that can be added to it, which is none for a box, and
-     * the kinds it can be changed to, which is none for a room. It also has
-     * how many locations would be deleted with it, and a room has the tree of
-     * everything inside it.
+     * the kinds it can be changed to, which is none for a place or a room. It
+     * also has how many locations would be deleted with it, and a place or a
+     * room has the tree of everything inside it.
      */
     public function show(Location $location): Response
     {
@@ -66,7 +66,7 @@ class LocationController extends Controller
                     'description' => $child->description,
                     'kindLabel' => $child->kind->label(),
                 ]),
-            'tree' => $location->kind === LocationKind::Room ? $this->treeInside($location) : null,
+            'tree' => in_array($location->kind, [LocationKind::Place, LocationKind::Room], true) ? $this->treeInside($location) : null,
             'kinds' => $this->kindOptions($location->kind->containableKinds()),
             'edit' => [
                 'kind' => $location->kind->value,

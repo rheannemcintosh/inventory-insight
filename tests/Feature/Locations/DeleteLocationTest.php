@@ -20,24 +20,24 @@ class DeleteLocationTest extends TestCase
 
     public function test_guests_cannot_delete_a_location()
     {
-        $room = Location::factory()->create();
+        $place = Location::factory()->create();
 
-        $this->delete(route('locations.destroy', $room))->assertRedirect(route('login'));
+        $this->delete(route('locations.destroy', $place))->assertRedirect(route('login'));
 
-        $this->assertModelExists($room);
+        $this->assertModelExists($place);
     }
 
     public function test_the_page_says_how_many_locations_are_inside_at_every_level()
     {
-        $room = Location::factory()->create();
-        $furniture = Location::factory()->furniture()->inside($room)->create();
+        $place = Location::factory()->create();
+        $furniture = Location::factory()->furniture()->inside($place)->create();
         $shelves = Location::factory()->count(2)->shelf()->inside($furniture)->create();
         $box = Location::factory()->box()->inside($shelves[0])->create();
-        Location::factory()->box()->inside(Location::factory()->for($room->user)->create())->create();
+        Location::factory()->box()->inside(Location::factory()->for($place->user)->create())->create();
 
-        $this->actingAs($room->user);
+        $this->actingAs($place->user);
 
-        foreach ([[$room, 4], [$furniture, 3], [$shelves[0], 1], [$box, 0]] as [$location, $count]) {
+        foreach ([[$place, 4], [$furniture, 3], [$shelves[0], 1], [$box, 0]] as [$location, $count]) {
             $this->get(route('locations.show', $location))
                 ->assertInertia(fn (AssertableInertia $page) => $page->where('insideCount', $count));
         }
@@ -45,13 +45,13 @@ class DeleteLocationTest extends TestCase
 
     public function test_counting_what_is_inside_does_not_take_a_query_for_each_location()
     {
-        $room = Location::factory()->create();
-        $shelves = Location::factory()->count(5)->shelf()->inside($room)->create();
+        $place = Location::factory()->create();
+        $shelves = Location::factory()->count(5)->shelf()->inside($place)->create();
         $shelves->each(fn (Location $shelf) => Location::factory()->count(2)->box()->inside($shelf)->create());
 
         DB::enableQueryLog();
 
-        $this->assertSame(15, $room->loadEverythingInside()->countInside());
+        $this->assertSame(15, $place->loadEverythingInside()->countInside());
         // The shelves, the boxes and then nothing inside the boxes.
         $this->assertCount(3, DB::getQueryLog());
     }
@@ -72,14 +72,14 @@ class DeleteLocationTest extends TestCase
         $this->assertModelExists($furniture);
     }
 
-    public function test_deleting_a_room_deletes_everything_inside_it_and_shows_the_locations_page()
+    public function test_deleting_a_place_deletes_everything_inside_it_and_shows_the_locations_page()
     {
-        $room = Location::factory()->create(['name' => 'Kitchen']);
-        $drawer = Location::factory()->drawer()->inside($room)->create();
+        $place = Location::factory()->create(['name' => 'Kitchen']);
+        $drawer = Location::factory()->drawer()->inside($place)->create();
         Location::factory()->box()->inside($drawer)->create();
 
-        $this->actingAs($room->user)
-            ->delete(route('locations.destroy', $room))
+        $this->actingAs($place->user)
+            ->delete(route('locations.destroy', $place))
             ->assertRedirect(route('locations.index'))
             ->assertInertiaFlash('toast', ['type' => 'success', 'message' => 'Kitchen deleted.']);
 
@@ -104,26 +104,26 @@ class DeleteLocationTest extends TestCase
 
     public function test_deleting_a_location_that_was_already_deleted_says_it_cannot_be_found()
     {
-        $room = Location::factory()->create();
-        $box = Location::factory()->box()->inside($room)->create();
+        $place = Location::factory()->create();
+        $box = Location::factory()->box()->inside($place)->create();
         $box->delete();
 
-        $this->actingAs($room->user)
+        $this->actingAs($place->user)
             ->delete(route('locations.destroy', $box))
             ->assertRedirect(route('locations.index'))
             ->assertInertiaFlash('toast', self::NOT_FOUND_TOAST);
 
-        $this->assertModelExists($room);
+        $this->assertModelExists($place);
     }
 
     public function test_another_users_location_cannot_be_deleted_and_looks_like_one_that_does_not_exist()
     {
-        $room = Location::factory()->create();
-        $box = Location::factory()->box()->inside($room)->create();
+        $place = Location::factory()->create();
+        $box = Location::factory()->box()->inside($place)->create();
 
         $this->actingAs(User::factory()->create());
 
-        foreach ([$room, $box] as $location) {
+        foreach ([$place, $box] as $location) {
             $this->delete(route('locations.destroy', $location))
                 ->assertRedirect(route('locations.index'))
                 ->assertInertiaFlash('toast', self::NOT_FOUND_TOAST);
