@@ -44,7 +44,8 @@ class LocationController extends Controller
      * to it, the kinds that can be added to it, which is none for a box, and
      * the kinds it can be changed to, which is none for a place or a room. It
      * also has how many locations would be deleted with it, and a place or a
-     * room has the tree of everything inside it.
+     * room has the tree of everything inside it. Where it can be moved to is
+     * only worked out when asked for, as it needs all of the user's locations.
      */
     public function show(Location $location): Response
     {
@@ -73,6 +74,11 @@ class LocationController extends Controller
                 'kinds' => $this->kindOptions($location->possibleKinds()),
             ],
             'insideCount' => $location->countInside(),
+            'destinations' => Inertia::optional(fn (): array => $location->possibleParents()
+                ->map(fn (Location $parent): array => [
+                    'id' => $parent->id,
+                    'path' => $parent->path()->pluck('name')->all(),
+                ])->all()),
         ]);
     }
 
