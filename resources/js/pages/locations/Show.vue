@@ -2,6 +2,7 @@
 import { Head, Link } from '@inertiajs/vue3';
 import { Plus, Trash2 } from '@lucide/vue';
 import { ref } from 'vue';
+import CreatedUpdated from '@/components/CreatedUpdated.vue';
 import DeleteLocationDialog from '@/components/DeleteLocationDialog.vue';
 import EditLocation from '@/components/EditLocation.vue';
 import LocationFormDialog from '@/components/LocationFormDialog.vue';
@@ -16,6 +17,7 @@ import type {
     LocationKindOption,
     LocationPathStep,
     LocationTreeNode,
+    Timestamps,
 } from '@/types';
 
 defineOptions({
@@ -35,6 +37,7 @@ defineOptions({
 
 defineProps<{
     location: Location;
+    timestamps: Timestamps;
     // From the place down to this location.
     path: LocationPathStep[];
     // What is directly inside this location, in name order.
@@ -73,6 +76,7 @@ const deleting = ref(false);
                 >
                     {{ location.description }}
                 </p>
+                <CreatedUpdated :timestamps="timestamps" />
             </div>
             <div class="flex flex-wrap justify-end gap-2">
                 <EditLocation

@@ -6,6 +6,7 @@ use App\Enums\LocationKind;
 use App\Http\Requests\StorePlaceRequest;
 use App\Http\Requests\UpdateLocationRequest;
 use App\Models\Location;
+use App\Support\Timestamps;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -40,8 +41,8 @@ class LocationController extends Controller
     }
 
     /**
-     * Show a location with what is directly inside it in name order, the path
-     * to it, the kinds that can be added to it, which is none for a box, and
+     * Show a location with when it was created and last updated, what is
+     * directly inside it in name order, the path to it, the kinds that can be added to it, which is none for a box, and
      * the kinds it can be changed to, which is none for a place or a room. It
      * also has how many locations would be deleted with it, and a place or a
      * room has the tree of everything inside it. Where it can be moved to is
@@ -58,6 +59,7 @@ class LocationController extends Controller
                 'description' => $location->description,
                 'kindLabel' => $location->kind->label(),
             ],
+            'timestamps' => Timestamps::of($location),
             'path' => $location->path()
                 ->map(fn (Location $step): array => $step->only(['id', 'name'])),
             'children' => $location->children->inNameOrder()
