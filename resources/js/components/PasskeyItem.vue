@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { KeyRound, Trash2 } from '@lucide/vue';
 import { ref } from 'vue';
+import DateTime from '@/components/DateTime.vue';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -49,11 +50,16 @@ const handleDelete = () => {
                         {{ passkey.authenticator }}
                     </span>
                 </div>
-                <p class="text-muted-foreground text-sm">
-                    Added {{ passkey.created_at_diff }}
-                    <template v-if="passkey.last_used_at_diff">
+                <p
+                    class="text-muted-foreground text-sm"
+                    data-test="passkey-dates"
+                >
+                    <template v-if="passkey.created_at">
+                        Added <DateTime :value="passkey.created_at" />
+                    </template>
+                    <template v-if="passkey.last_used_at">
                         <span class="text-muted-foreground/50 mx-1">/</span>
-                        Last used {{ passkey.last_used_at_diff }}
+                        Last used <DateTime :value="passkey.last_used_at" />
                     </template>
                 </p>
             </div>

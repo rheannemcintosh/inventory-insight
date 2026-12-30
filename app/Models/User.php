@@ -22,6 +22,7 @@ use Laravel\Fortify\TwoFactorAuthenticatable;
  * @property string $email
  * @property Carbon|null $email_verified_at
  * @property string $password
+ * @property Carbon|null $password_changed_at
  * @property string|null $two_factor_secret
  * @property string|null $two_factor_recovery_codes
  * @property Carbon|null $two_factor_confirmed_at
@@ -71,6 +72,19 @@ class User extends Authenticatable implements PasskeyUser
     }
 
     /**
+     * Give the user a new password, noting when. This is not done whenever the
+     * stored password changes, because signing in can store the same password
+     * again in a stronger form.
+     */
+    public function changePassword(string $password): void
+    {
+        $this->forceFill([
+            'password' => $password,
+            'password_changed_at' => now(),
+        ])->save();
+    }
+
+    /**
      * Delete the user's places, and with them everything inside, before the
      * user, since the database cannot do it on delete.
      */
@@ -93,6 +107,7 @@ class User extends Authenticatable implements PasskeyUser
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'password_changed_at' => 'datetime',
             'two_factor_confirmed_at' => 'datetime',
         ];
     }

@@ -31,12 +31,13 @@ class SecurityController extends Controller
                         'id' => $passkey->id,
                         'name' => $passkey->name,
                         'authenticator' => $passkey->authenticator,
-                        'created_at_diff' => $passkey->created_at->diffForHumans(),
-                        'last_used_at_diff' => $passkey->last_used_at?->diffForHumans(),
+                        'created_at' => $passkey->created_at?->toJSON(),
+                        'last_used_at' => $passkey->last_used_at?->toJSON(),
                     ])
                     ->values()
                     ->all()
                 : [],
+            'passwordChangedAt' => $request->user()->password_changed_at?->toJSON(),
             'passwordRules' => Password::defaults()->toPasswordRulesString(),
         ];
 
@@ -44,6 +45,9 @@ class SecurityController extends Controller
             $request->ensureStateIsValid();
 
             $props['twoFactorEnabled'] = $request->user()->hasEnabledTwoFactorAuthentication();
+            $props['twoFactorEnabledAt'] = $props['twoFactorEnabled']
+                ? $request->user()->two_factor_confirmed_at?->toJSON()
+                : null;
             $props['requiresConfirmation'] = Features::optionEnabled(Features::twoFactorAuthentication(), 'confirm');
         }
 
@@ -55,9 +59,7 @@ class SecurityController extends Controller
      */
     public function update(PasswordUpdateRequest $request): RedirectResponse
     {
-        $request->user()->update([
-            'password' => $request->password,
-        ]);
+        $request->user()->changePassword($request->validated('password'));
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Password updated.')]);
 

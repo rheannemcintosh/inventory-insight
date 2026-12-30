@@ -2,6 +2,7 @@
 import { Form } from '@inertiajs/vue3';
 import { ShieldCheck } from '@lucide/vue';
 import { onUnmounted, ref } from 'vue';
+import DateTime from '@/components/DateTime.vue';
 import Heading from '@/components/Heading.vue';
 import TwoFactorRecoveryCodes from '@/components/TwoFactorRecoveryCodes.vue';
 import TwoFactorSetupModal from '@/components/TwoFactorSetupModal.vue';
@@ -13,12 +14,15 @@ export type Props = {
     canManageTwoFactor?: boolean;
     requiresConfirmation?: boolean;
     twoFactorEnabled?: boolean;
+    // When it was turned on, in UTC, or null when it is off.
+    twoFactorEnabledAt?: string | null;
 };
 
 withDefaults(defineProps<Props>(), {
     canManageTwoFactor: false,
     requiresConfirmation: false,
     twoFactorEnabled: false,
+    twoFactorEnabledAt: null,
 });
 
 const { hasSetupData, clearTwoFactorAuthData } = useTwoFactorAuth();
@@ -67,6 +71,14 @@ onUnmounted(() => clearTwoFactorAuthData());
                 You will be prompted for a secure, random pin during login,
                 which you can retrieve from the TOTP-supported application on
                 your phone.
+            </p>
+
+            <p
+                v-if="twoFactorEnabledAt"
+                class="text-muted-foreground text-sm"
+                data-test="two-factor-enabled-at"
+            >
+                Turned on <DateTime :value="twoFactorEnabledAt" />
             </p>
 
             <div class="relative inline">
