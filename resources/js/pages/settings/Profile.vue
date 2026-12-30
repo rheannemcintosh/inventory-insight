@@ -7,10 +7,11 @@ import CreatedUpdated from '@/components/CreatedUpdated.vue';
 import DeleteUser from '@/components/DeleteUser.vue';
 import Heading from '@/components/Heading.vue';
 import InputError from '@/components/InputError.vue';
+import TextLink from '@/components/TextLink.vue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { edit } from '@/routes/profile';
+import { edit, history } from '@/routes/profile';
 import { send } from '@/routes/verification';
 import type { Timestamps } from '@/types';
 
@@ -106,7 +107,12 @@ const user = computed(() => page.props.auth.user);
             </div>
         </Form>
 
-        <CreatedUpdated :timestamps="timestamps" />
+        <div class="space-y-1 text-sm">
+            <CreatedUpdated :timestamps="timestamps" />
+            <TextLink :href="history()" data-test="account-history-link">
+                View history
+            </TextLink>
+        </div>
     </div>
 
     <DeleteUser />
