@@ -47,6 +47,20 @@ class User extends Authenticatable implements PasskeyUser
     }
 
     /**
+     * Save the user, only moving the updated date when their name or email
+     * changes. Security settings have dates of their own, and signing in can
+     * save the user too, such as by using up a recovery code.
+     *
+     * @param  array<string, mixed>  $options
+     */
+    public function save(array $options = []): bool
+    {
+        return $this->exists && ! $this->isDirty(['name', 'email'])
+            ? static::withoutTimestamps(fn (): bool => parent::save($options))
+            : parent::save($options);
+    }
+
+    /**
      * The user's places, which everything else is inside.
      *
      * @return HasMany<Location, $this>
