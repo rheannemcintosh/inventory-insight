@@ -24,6 +24,11 @@ Route::middleware(['auth', 'verified'])->group(function () {
         ->middlewareFor('update', 'can:update,location')
         ->missing($notFound);
 
+    Route::get('locations/{location}/history', [LocationController::class, 'history'])
+        ->middleware('can:view,location')
+        ->missing($notFound)
+        ->name('locations.history');
+
     Route::post('locations/{location}/locations', [ChildLocationController::class, 'store'])
         ->middleware('can:update,location')
         ->missing($notFound)
