@@ -14,6 +14,9 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Facades\DB;
+use Spatie\Activitylog\Models\Activity;
+use Spatie\Activitylog\Models\Concerns\LogsActivity;
+use Spatie\Activitylog\Support\LogOptions;
 
 /**
  * A place, such as a home or an office, or somewhere inside one, such as a room,
@@ -35,13 +38,54 @@ class Location extends Model
     /** @use HasFactory<LocationFactory> */
     use HasFactory;
 
+    use LogsActivity;
+
     protected static function booted(): void
     {
         static::saving(function (Location $location): void {
             if ($location->isDirty(['user_id', 'parent_id', 'kind'])) {
                 $location->ensurePlacementIsValid();
+            } elseif ($location->isDirty()) {
+                // Stops if it has been deleted in another tab, rather than
+                // recording a change to something that is gone.
+                self::query()->whereKey($location->id)->lockForUpdate()->firstOrFail();
             }
         });
+    }
+
+    /**
+     * Log every change to the location's own details, leaving out the timestamps.
+     */
+    public function getActivitylogOptions(): LogOptions
+    {
+        return LogOptions::defaults()
+            ->useLogName('location')
+            ->logOnly(['kind', 'name', 'description', 'parent_id'])
+            ->logOnlyDirty()
+            ->dontLogEmptyChanges();
+    }
+
+    /**
+     * Save whose location it is with each entry, so that the entries can be
+     * deleted with the user even when the location is already gone. A move also
+     * has the names of where it went from and to, as either could be renamed or
+     * deleted later.
+     */
+    public function beforeActivityLogged(Activity $activity, string $event): void
+    {
+        $activity->setAttribute('user_id', $this->user_id);
+        $changes = $activity->attribute_changes;
+
+        if ($event === 'updated' && isset($changes['attributes']['parent_id'], $changes['old']['parent_id'])) {
+            $names = self::query()
+                ->whereKey([$changes['old']['parent_id'], $changes['attributes']['parent_id']])
+                ->pluck('name', 'id');
+
+            $activity->properties = collect(['moved' => [
+                'from' => $names[$changes['old']['parent_id']] ?? null,
+                'to' => $names[$changes['attributes']['parent_id']] ?? null,
+            ]]);
+        }
     }
 
     /**
@@ -226,7 +270,7 @@ class Location extends Model
         }
 
         if ($this->exists) {
-            self::query()->whereKey($this->id)->lockForUpdate()->first();
+            self::query()->whereKey($this->id)->lockForUpdate()->firstOrFail();
 
             $this->children()->get()->each(fn (Location $child) => self::ensureCanContain($this, $child));
         }
