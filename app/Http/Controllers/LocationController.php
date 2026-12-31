@@ -6,6 +6,7 @@ use App\Enums\LocationKind;
 use App\Http\Requests\StorePlaceRequest;
 use App\Http\Requests\UpdateLocationRequest;
 use App\Models\Location;
+use App\Support\LocationHistory;
 use App\Support\Timestamps;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -81,6 +82,19 @@ class LocationController extends Controller
                     'id' => $parent->id,
                     'path' => $parent->path()->pluck('name')->all(),
                 ])->all()),
+        ]);
+    }
+
+    /**
+     * Show each change made to a location, newest first, with the path to it.
+     */
+    public function history(Location $location, LocationHistory $history): Response
+    {
+        return Inertia::render('locations/History', [
+            'location' => $location->only(['id', 'name']),
+            'path' => $location->path()
+                ->map(fn (Location $step): array => $step->only(['id', 'name'])),
+            'entries' => $history->of($location),
         ]);
     }
 

@@ -8,9 +8,10 @@ import EditLocation from '@/components/EditLocation.vue';
 import LocationFormDialog from '@/components/LocationFormDialog.vue';
 import LocationTree from '@/components/LocationTree.vue';
 import MoveLocation from '@/components/MoveLocation.vue';
+import TextLink from '@/components/TextLink.vue';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { index, show } from '@/routes/locations';
+import { history, index, show } from '@/routes/locations';
 import { store } from '@/routes/locations/children';
 import type {
     Location,
@@ -77,6 +78,14 @@ const deleting = ref(false);
                     {{ location.description }}
                 </p>
                 <CreatedUpdated :timestamps="timestamps" />
+                <p class="text-sm">
+                    <TextLink
+                        :href="history(location.id)"
+                        data-test="location-history-link"
+                    >
+                        View history
+                    </TextLink>
+                </p>
             </div>
             <div class="flex flex-wrap justify-end gap-2">
                 <EditLocation
