@@ -86,7 +86,8 @@ class LocationController extends Controller
     }
 
     /**
-     * Show each change made to a location, newest first, with the path to it.
+     * Show each change made to a location, and what came and went directly
+     * inside it, newest first, with the path to it.
      */
     public function history(Location $location, LocationHistory $history): Response
     {

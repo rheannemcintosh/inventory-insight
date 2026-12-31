@@ -83,7 +83,7 @@ Open a place or a room to see everything inside it as a tree. You can close the 
 
 ### See What Changed
 
-Every location shows when it was created and last updated. Its history lists each change to its name, description and kind, and each move, with what it was before and after. That helps when a label stops making sense, or something isn't where it used to be.
+Every location shows when it was created and last updated. Its history lists each change to its name, description and kind, and each move, with what it was before and after. It also lists what was added, moved in or out, or deleted directly inside it. That helps when a label stops making sense, or something isn't where it used to be.
 
 Your account has the same dates, and a history of changes to your name and email.
 
