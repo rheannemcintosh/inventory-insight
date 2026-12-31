@@ -48,6 +48,11 @@ Route::middleware(['auth', 'verified'])->group(function () {
         ->missing($notFound)
         ->name('locations.items.store');
 
+    Route::patch('items/{item}', [ItemController::class, 'update'])
+        ->middleware('can:update,item')
+        ->missing($notFound)
+        ->name('items.update');
+
     Route::patch('items/{item}/quantity', [ItemQuantityController::class, 'update'])
         ->middleware('can:update,item')
         ->missing($notFound)
