@@ -2,10 +2,13 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\ItemUse;
 use App\Enums\LocationKind;
 use App\Http\Requests\StorePlaceRequest;
 use App\Http\Requests\UpdateLocationRequest;
+use App\Models\Item;
 use App\Models\Location;
+use App\Support\ItemDetails;
 use App\Support\LocationHistory;
 use App\Support\Timestamps;
 use Illuminate\Http\RedirectResponse;
@@ -43,11 +46,14 @@ class LocationController extends Controller
 
     /**
      * Show a location with when it was created and last updated, what is
-     * directly inside it in name order, the path to it, the kinds that can be added to it, which is none for a box, and
-     * the kinds it can be changed to, which is none for a place or a room. It
-     * also has how many locations would be deleted with it, and a place or a
-     * room has the tree of everything inside it. Where it can be moved to is
-     * only worked out when asked for, as it needs all of the user's locations.
+     * directly inside it in name order, the path to it, the kinds that can be
+     * added to it, which is none for a box, and the kinds it can be changed to,
+     * which is none for a place or a room. It also has how many locations would
+     * be deleted with it, and a place or a room has the tree of everything
+     * inside it. Every kind has the items directly in it, in name order, and
+     * the types of use to choose from when adding one. Where it can be moved to
+     * is only worked out when asked for, as it needs all of the user's
+     * locations.
      */
     public function show(Location $location): Response
     {
@@ -76,6 +82,13 @@ class LocationController extends Controller
                 'kind' => $location->kind->value,
                 'kinds' => $this->kindOptions($location->possibleKinds()),
             ],
+            'items' => $location->items->inNameOrder()
+                ->map(fn (Item $item): array => ItemDetails::of($item)),
+            'itemUses' => array_map(fn (ItemUse $use): array => [
+                'value' => $use->value,
+                'label' => $use->label(),
+                'example' => $use->example(),
+            ], ItemUse::cases()),
             'insideCount' => $location->countInside(),
             'destinations' => Inertia::optional(fn (): array => $location->possibleParents()
                 ->map(fn (Location $parent): array => [
