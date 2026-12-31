@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Collections\LocationCollection;
 use App\Enums\ItemUse;
 use App\Enums\LocationKind;
 use App\Http\Requests\StorePlaceRequest;
@@ -50,10 +51,10 @@ class LocationController extends Controller
      * added to it, which is none for a box, and the kinds it can be changed to,
      * which is none for a place or a room. It also has how many locations and
      * items would be deleted with it, and a place or a room has the tree of
-     * everything inside it. Every kind has the items directly in it, in name order, and
-     * the types of use to choose from when adding one. Where it can be moved to
-     * is only worked out when asked for, as it needs all of the user's
-     * locations.
+     * everything inside it. Every kind has the items directly in it, in name
+     * order, and the types of use to choose from when adding one. Where it can
+     * be moved to, and where its items can be, are only worked out when asked
+     * for, as they need all of the user's locations.
      */
     public function show(Location $location): Response
     {
@@ -91,11 +92,8 @@ class LocationController extends Controller
             ], ItemUse::cases()),
             'insideCount' => $location->countInside(),
             'insideItemCount' => $location->countItemsInside(),
-            'destinations' => Inertia::optional(fn (): array => $location->possibleParents()
-                ->map(fn (Location $parent): array => [
-                    'id' => $parent->id,
-                    'path' => $parent->path()->pluck('name')->all(),
-                ])->all()),
+            'destinations' => Inertia::optional(fn (): array => $this->destinationOptions($location->possibleParents())),
+            'itemDestinations' => Inertia::optional(fn (): array => $this->destinationOptions($location->possibleItemDestinations())),
         ]);
     }
 
@@ -182,5 +180,16 @@ class LocationController extends Controller
             'value' => $kind->value,
             'label' => $kind->label(),
         ], $kinds);
+    }
+
+    /**
+     * @return array<int, array{id: int, path: array<int, string>}>
+     */
+    private function destinationOptions(LocationCollection $locations): array
+    {
+        return $locations->map(fn (Location $location): array => [
+            'id' => $location->id,
+            'path' => $location->path()->pluck('name')->all(),
+        ])->all();
     }
 }

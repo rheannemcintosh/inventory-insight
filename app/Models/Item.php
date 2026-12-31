@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Collections\ItemCollection;
 use App\Enums\ItemUse;
+use App\Exceptions\InvalidLocationPlacement;
 use Carbon\CarbonImmutable;
 use Database\Factories\ItemFactory;
 use Illuminate\Database\Eloquent\Attributes\CollectedBy;
@@ -97,6 +98,7 @@ class Item extends Model
      * @param  array<string, mixed>  $options
      *
      * @throws ModelNotFoundException when it or its location has been deleted
+     * @throws InvalidLocationPlacement when it is moving to another user
      */
     public function save(array $options = []): bool
     {
@@ -121,11 +123,12 @@ class Item extends Model
      * Hold on to the item and the location it is in, and the one it is moving
      * from if it is moving, so that none of them can be changed or deleted in
      * another tab meanwhile. Locations are always locked before what is in
-     * them, as when one is deleted. It stops if any of it is already gone, or
-     * the item is no longer where it was, rather than recording a change that
-     * did not happen.
+     * them, as when one is deleted. It stops if any of it is already gone, the
+     * item is no longer where it was, or it is moving to another user, rather
+     * than recording a change that did not happen.
      *
      * @throws ModelNotFoundException
+     * @throws InvalidLocationPlacement
      */
     private function lockWithLocation(): void
     {
@@ -150,6 +153,10 @@ class Item extends Model
             $changes = $this->getDirty();
             $this->setRawAttributes($saved->getAttributes(), sync: true);
             $this->setRawAttributes([...$saved->getAttributes(), ...$changes]);
+        }
+
+        if ($locations->pluck('user_id')->unique()->count() > 1) {
+            throw InvalidLocationPlacement::itemMovedToAnotherUser();
         }
     }
 

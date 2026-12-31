@@ -3,6 +3,7 @@
 use App\Http\Controllers\ChildLocationController;
 use App\Http\Controllers\ItemConfirmationController;
 use App\Http\Controllers\ItemController;
+use App\Http\Controllers\ItemLocationController;
 use App\Http\Controllers\ItemQuantityController;
 use App\Http\Controllers\LocationController;
 use App\Http\Controllers\LocationParentController;
@@ -62,6 +63,11 @@ Route::middleware(['auth', 'verified'])->group(function () {
         ->middleware('can:update,item')
         ->missing($notFound)
         ->name('items.confirmation.update');
+
+    Route::patch('items/{item}/location', [ItemLocationController::class, 'update'])
+        ->middleware('can:update,item')
+        ->missing($notFound)
+        ->name('items.location.update');
 });
 
 require __DIR__.'/settings.php';
