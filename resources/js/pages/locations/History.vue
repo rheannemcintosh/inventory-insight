@@ -49,7 +49,7 @@ defineProps<{
         <Heading
             class="wrap-anywhere"
             title="Location history"
-            :description="`Each change made to ${location.name}, newest first`"
+            :description="`Each change made to ${location.name}, and what was added, moved or deleted directly inside it, newest first`"
         />
 
         <HistoryEntries :entries="entries" />

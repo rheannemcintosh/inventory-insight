@@ -1,12 +1,28 @@
 <script setup lang="ts">
 import { ArrowRight } from '@lucide/vue';
 import DateTime from '@/components/DateTime.vue';
-import type { HistoryEntry } from '@/types';
+import type { HistoryEntry, HistoryInsideEntry } from '@/types';
 
 defineProps<{
     // Newest first, ending with when it was created.
     entries: HistoryEntry[];
 }>();
+
+const insideLabels: Record<HistoryInsideEntry['event'], string> = {
+    added: 'Added',
+    moved_in: 'Moved in',
+    moved_out: 'Moved out',
+    deleted: 'Deleted',
+};
+
+// For example, "Moved in Box 1 (Box) from Drawer 1".
+function insideText({ event, inside }: HistoryInsideEntry): string {
+    const other = inside.otherName
+        ? ` ${event === 'moved_in' ? 'from' : 'to'} ${inside.otherName}`
+        : '';
+
+    return `${insideLabels[event]} ${inside.name} (${inside.kindLabel})${other}`;
+}
 </script>
 
 <template>
@@ -22,15 +38,20 @@ defineProps<{
                 class="bg-background ring-border absolute top-1 -left-[1.9rem] size-3 rounded-full ring-2"
                 aria-hidden="true"
             />
-            <p class="text-sm font-medium">
-                {{ entry.event === 'created' ? 'Created' : 'Changed' }}
+            <p class="text-sm font-medium wrap-anywhere">
+                <template v-if="'inside' in entry">{{
+                    insideText(entry)
+                }}</template>
+                <template v-else>{{
+                    entry.event === 'created' ? 'Created' : 'Changed'
+                }}</template>
                 <span class="text-muted-foreground font-normal">
                     · <DateTime :value="entry.at" />
                 </span>
             </p>
 
             <dl
-                v-if="entry.changes.length"
+                v-if="'changes' in entry && entry.changes.length"
                 class="mt-2 divide-y rounded-lg border text-sm"
             >
                 <div

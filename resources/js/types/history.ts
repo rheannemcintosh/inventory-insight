@@ -16,9 +16,25 @@ export type HistoryChange = {
 
 // A change made to something, or it being created, which lists no changes. When
 // it happened is in UTC.
-export type HistoryEntry = {
+export type HistoryChangeEntry = {
     key: string;
     event: 'created' | 'updated';
     at: string;
     changes: HistoryChange[];
 };
+
+// Something that was added to, moved in or out of, or deleted from a location,
+// with the name and kind it had at the time. A move also has the name of the
+// location it came from or went to.
+export type HistoryInsideEntry = {
+    key: string;
+    event: 'added' | 'moved_in' | 'moved_out' | 'deleted';
+    at: string;
+    inside: {
+        name: string | null;
+        kindLabel: string | null;
+        otherName: string | null;
+    };
+};
+
+export type HistoryEntry = HistoryChangeEntry | HistoryInsideEntry;

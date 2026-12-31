@@ -11,7 +11,9 @@ use Spatie\Activitylog\Models\Activity;
  * @template TModel of Model
  *
  * @phpstan-type HistoryChange array{field: string, label: string, old: string|null, new: string|null}
- * @phpstan-type HistoryEntry array{key: string, event: 'created'|'updated', at: string, changes: list<HistoryChange>}
+ * @phpstan-type HistoryChangeEntry array{key: string, event: 'created'|'updated', at: string, changes: list<HistoryChange>}
+ * @phpstan-type HistoryInsideEntry array{key: string, event: 'added'|'moved_in'|'moved_out'|'deleted', at: string, inside: array{name: string|null, kindLabel: string|null, otherName: string|null}}
+ * @phpstan-type HistoryEntry HistoryChangeEntry|HistoryInsideEntry
  */
 abstract class History
 {
@@ -34,22 +36,7 @@ abstract class History
      */
     public function of(Model $model): array
     {
-        $entries = [];
-
-        $activities = Activity::query()
-            ->whereMorphedTo('subject', $model)
-            ->where('event', 'updated')
-            ->orderByDesc('id')
-            ->get();
-
-        foreach ($activities as $activity) {
-            $entries[] = [
-                'key' => 'activity-'.$activity->id,
-                'event' => 'updated',
-                'at' => (string) $activity->created_at?->toJSON(),
-                'changes' => $this->changes($activity),
-            ];
-        }
+        $entries = $this->entries($model);
 
         $createdAt = $model->getAttribute('created_at');
 
@@ -58,6 +45,45 @@ abstract class History
         }
 
         return $entries;
+    }
+
+    /**
+     * Everything that has happened to the model since it was created, newest
+     * first.
+     *
+     * @param  TModel  $model
+     * @return list<HistoryEntry>
+     */
+    protected function entries(Model $model): array
+    {
+        $activities = Activity::query()
+            ->whereMorphedTo('subject', $model)
+            ->where('event', 'updated')
+            ->orderByDesc('id')
+            ->get();
+
+        $entries = [];
+
+        foreach ($activities as $activity) {
+            $entries[] = $this->updated($activity);
+        }
+
+        return $entries;
+    }
+
+    /**
+     * The entry for a change to the model's own details.
+     *
+     * @return HistoryChangeEntry
+     */
+    protected function updated(Activity $activity): array
+    {
+        return [
+            'key' => 'activity-'.$activity->id,
+            'event' => 'updated',
+            'at' => (string) $activity->created_at?->toJSON(),
+            'changes' => $this->changes($activity),
+        ];
     }
 
     /**
