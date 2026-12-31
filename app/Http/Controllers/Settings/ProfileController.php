@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Settings;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Settings\ProfileDeleteRequest;
 use App\Http\Requests\Settings\ProfileUpdateRequest;
+use App\Support\AccountHistory;
 use App\Support\Timestamps;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Http\RedirectResponse;
@@ -24,6 +25,16 @@ class ProfileController extends Controller
             'mustVerifyEmail' => $request->user() instanceof MustVerifyEmail,
             'status' => $request->session()->get('status'),
             'timestamps' => Timestamps::of($request->user()),
+        ]);
+    }
+
+    /**
+     * Show each change made to the user's own name and email, newest first.
+     */
+    public function history(Request $request, AccountHistory $history): Response
+    {
+        return Inertia::render('settings/ProfileHistory', [
+            'entries' => $history->of($request->user()),
         ]);
     }
 
