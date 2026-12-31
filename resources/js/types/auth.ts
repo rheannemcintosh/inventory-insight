@@ -18,8 +18,9 @@ export type Passkey = {
     id: number;
     name: string;
     authenticator: string | null;
-    created_at_diff: string;
-    last_used_at_diff: string | null;
+    // Both in UTC. The last is null for a passkey that has never been used.
+    created_at: string | null;
+    last_used_at: string | null;
 };
 
 export type TwoFactorConfigContent = {

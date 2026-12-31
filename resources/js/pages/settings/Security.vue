@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Form, Head } from '@inertiajs/vue3';
 import SecurityController from '@/actions/App/Http/Controllers/Settings/SecurityController';
+import DateTime from '@/components/DateTime.vue';
 import Heading from '@/components/Heading.vue';
 import InputError from '@/components/InputError.vue';
 import PasswordInput from '@/components/PasswordInput.vue';
@@ -15,6 +16,8 @@ import ManageTwoFactor from '@/components/ManageTwoFactor.vue';
 // oxfmt-ignore
 type Props = {
     passwordRules: string;
+    // In UTC, or null when it has not been changed since this was recorded.
+    passwordChangedAt: string | null;
 } & ManagePasskeysProps &
     ManageTwoFactorProps;
 
@@ -43,6 +46,14 @@ defineOptions({
             title="Update password"
             description="Ensure your account is using a long, random password to stay secure"
         />
+
+        <p
+            v-if="passwordChangedAt"
+            class="text-muted-foreground text-sm"
+            data-test="password-changed-at"
+        >
+            Last changed <DateTime :value="passwordChangedAt" />
+        </p>
 
         <Form
             v-bind="SecurityController.update.form()"
@@ -111,6 +122,7 @@ defineOptions({
         :canManageTwoFactor="canManageTwoFactor"
         :requiresConfirmation="requiresConfirmation"
         :twoFactorEnabled="twoFactorEnabled"
+        :twoFactorEnabledAt="twoFactorEnabledAt"
     />
 
     <ManagePasskeys
