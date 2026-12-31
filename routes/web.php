@@ -1,7 +1,9 @@
 <?php
 
 use App\Http\Controllers\ChildLocationController;
+use App\Http\Controllers\ItemConfirmationController;
 use App\Http\Controllers\ItemController;
+use App\Http\Controllers\ItemQuantityController;
 use App\Http\Controllers\LocationController;
 use App\Http\Controllers\LocationParentController;
 use Illuminate\Support\Facades\Route;
@@ -14,6 +16,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     // The id is limited to digits that fit in the database, so that any other
     // address is a page that cannot be found rather than a database error.
     Route::pattern('location', '[0-9]{1,18}');
+    Route::pattern('item', '[0-9]{1,18}');
 
     // The same answer as for another user's location, even when it is asked for
     // as JSON, so that nobody can tell which ids are in use.
@@ -44,6 +47,16 @@ Route::middleware(['auth', 'verified'])->group(function () {
         ->middleware('can:update,location')
         ->missing($notFound)
         ->name('locations.items.store');
+
+    Route::patch('items/{item}/quantity', [ItemQuantityController::class, 'update'])
+        ->middleware('can:update,item')
+        ->missing($notFound)
+        ->name('items.quantity.update');
+
+    Route::patch('items/{item}/confirmation', [ItemConfirmationController::class, 'update'])
+        ->middleware('can:update,item')
+        ->missing($notFound)
+        ->name('items.confirmation.update');
 });
 
 require __DIR__.'/settings.php';

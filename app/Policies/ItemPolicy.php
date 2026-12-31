@@ -19,11 +19,12 @@ class ItemPolicy
 
     /**
      * Only the user whose location an item is in can change it. Anyone else
-     * gets a not found page, so they cannot tell it exists.
+     * gets a not found page, so they cannot tell it exists. So does its own user
+     * when it was deleted with its location a moment ago.
      */
     public function update(User $user, Item $item): Response
     {
-        return $item->location->user_id === $user->id
+        return $item->location?->user_id === $user->id
             ? Response::allow()
             : Response::denyAsNotFound();
     }
