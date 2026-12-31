@@ -23,9 +23,9 @@ export type HistoryChangeEntry = {
     changes: HistoryChange[];
 };
 
-// Something that was added to, moved in or out of, or deleted from a location,
-// with the name and kind it had at the time. A move also has the name of the
-// location it came from or went to.
+// A location or item that was added to, moved in or out of, or deleted from a
+// location, with the name and kind it had at the time. The kind of an item is
+// Item. A move also has the name of the location it came from or went to.
 export type HistoryInsideEntry = {
     key: string;
     event: 'added' | 'moved_in' | 'moved_out' | 'deleted';

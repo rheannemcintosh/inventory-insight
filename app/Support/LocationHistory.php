@@ -3,6 +3,7 @@
 namespace App\Support;
 
 use App\Enums\LocationKind;
+use App\Models\Item;
 use App\Models\Location;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
@@ -10,9 +11,10 @@ use Illuminate\Database\Eloquent\Model;
 use Spatie\Activitylog\Models\Activity;
 
 /**
- * The changes made to a location itself, including moves, and what was added
- * to, moved in or out of, or deleted from directly inside it. Other changes to
- * what is inside it are only in the history of the location that changed.
+ * The changes made to a location itself, including moves, and the locations and
+ * items that were added to, moved in or out of, or deleted from directly inside
+ * it. Other changes to what is inside it are only in the history of the location
+ * or item that changed.
  *
  * @extends History<Location>
  *
@@ -32,22 +34,23 @@ final class LocationHistory extends History
 
     protected function entries(Model $model): array
     {
-        $activities = $this->locationActivities($model)
+        $activities = Activity::query()
+            ->where('user_id', $model->user_id)
             ->where(fn (Builder $query) => $query
                 ->where(fn (Builder $own) => $own
-                    ->where('subject_id', $model->id)
+                    ->whereMorphedTo('subject', $model)
                     ->where('event', 'updated'))
-                ->orWhere(fn (Builder $arrived) => $arrived
-                    ->whereIn('event', ['created', 'updated'])
-                    ->where('attribute_changes->attributes->parent_id', $model->id))
-                ->orWhere(fn (Builder $left) => $left
-                    ->whereIn('event', ['updated', 'deleted'])
-                    ->where('attribute_changes->old->parent_id', $model->id)))
+                ->orWhere(fn (Builder $locations) => $this->whereCameOrWent($locations, new Location, $model))
+                ->orWhere(fn (Builder $items) => $this->whereCameOrWent($items, new Item, $model)))
             ->orderByDesc('id')
             ->get();
 
-        $isInside = fn (Activity $activity): bool => (int) $activity->subject_id !== $model->id;
-        $details = $this->detailsAtTheTime($model, $activities->filter($isInside));
+        // An item can have the same id as the location.
+        $isInside = fn (Activity $activity): bool => $this->isAboutItem($activity)
+            || (int) $activity->subject_id !== $model->id;
+        [$ofItems, $ofLocations] = $activities->filter($isInside)->partition($this->isAboutItem(...));
+        $details = $this->detailsAtTheTime($model, $ofLocations, Location::query())
+            + $this->detailsAtTheTime($model, $ofItems, Item::query());
 
         $entries = [];
 
@@ -61,8 +64,8 @@ final class LocationHistory extends History
     }
 
     /**
-     * A kind shows as its name in the app. A move shows the names the two
-     * locations had at the time, which were saved with it.
+     * A kind shows as its name in the app. A move, of a location or an item,
+     * shows the names the two locations had at the time, which were saved with it.
      */
     protected function value(Activity $activity, string $field, string $side): ?string
     {
@@ -70,22 +73,46 @@ final class LocationHistory extends History
 
         return match ($field) {
             'kind' => LocationKind::tryFrom((string) $value)?->label() ?? $value,
-            'parent_id' => $activity->properties['moved'][$side === 'old' ? 'from' : 'to'] ?? null,
+            'parent_id', 'location_id' => $activity->properties['moved'][$side === 'old' ? 'from' : 'to'] ?? null,
             default => $value,
         };
     }
 
     /**
-     * Every activity about any location of the same user, including ones that
-     * have been deleted.
+     * Only activities where something of the given type arrived directly inside
+     * the location or left it.
      *
+     * @param  Builder<Activity>  $query
      * @return Builder<Activity>
      */
-    private function locationActivities(Location $location): Builder
+    private function whereCameOrWent(Builder $query, Location|Item $type, Location $location): Builder
     {
-        return Activity::query()
-            ->where('user_id', $location->user_id)
-            ->where('subject_type', $location->getMorphClass());
+        $field = $this->containerField($type->getMorphClass());
+
+        return $query
+            ->where('subject_type', $type->getMorphClass())
+            ->where(fn (Builder $either) => $either
+                ->where(fn (Builder $arrived) => $arrived
+                    ->whereIn('event', ['created', 'updated'])
+                    ->where("attribute_changes->attributes->{$field}", $location->id))
+                ->orWhere(fn (Builder $left) => $left
+                    ->whereIn('event', ['updated', 'deleted'])
+                    ->where("attribute_changes->old->{$field}", $location->id)));
+    }
+
+    private function isAboutItem(Activity $activity): bool
+    {
+        return $activity->subject_type === (new Item)->getMorphClass();
+    }
+
+    /**
+     * The field that says which location something of this type is directly in.
+     *
+     * @return 'location_id'|'parent_id'
+     */
+    private function containerField(?string $subjectType): string
+    {
+        return $subjectType === (new Item)->getMorphClass() ? 'location_id' : 'parent_id';
     }
 
     /**
@@ -97,10 +124,12 @@ final class LocationHistory extends History
      */
     private function inside(Activity $activity, Location $location, array $details): array
     {
+        $field = $this->containerField($activity->subject_type);
+
         $event = match (true) {
             $activity->event === 'created' => 'added',
             $activity->event === 'deleted' => 'deleted',
-            (int) parent::value($activity, 'parent_id', 'old') === $location->id => 'moved_out',
+            (int) parent::value($activity, $field, 'old') === $location->id => 'moved_out',
             default => 'moved_in',
         };
 
@@ -112,8 +141,8 @@ final class LocationHistory extends History
                 'name' => $details['name'],
                 'kindLabel' => $details['kind'],
                 'otherName' => match ($event) {
-                    'moved_in' => $this->value($activity, 'parent_id', 'old'),
-                    'moved_out' => $this->value($activity, 'parent_id', 'attributes'),
+                    'moved_in' => $this->value($activity, $field, 'old'),
+                    'moved_out' => $this->value($activity, $field, 'attributes'),
                     default => null,
                 },
             ],
@@ -121,16 +150,20 @@ final class LocationHistory extends History
     }
 
     /**
-     * The name and kind each location had when each activity happened. A move
-     * is saved with only what changed, so they come from the last activity up to
-     * then that has them. A location older than the activity log might not have
+     * The name and kind each location or item had when each activity happened. A
+     * move is saved with only what changed, so they come from the last activity
+     * up to then that has them. One older than the activity log might not have
      * one, so then they come from what the next change replaced, or from the
-     * location itself if they have never changed.
+     * location or item itself if they have never changed. An item has no kind, so
+     * it says that it is an item.
      *
-     * @param  Collection<int, Activity>  $activities
+     * @template TInside of Location|Item
+     *
+     * @param  Collection<int, Activity>  $activities  All about the same type.
+     * @param  Builder<TInside>  $query  For that type.
      * @return array<int, array{name: string|null, kind: string|null}>
      */
-    private function detailsAtTheTime(Location $location, Collection $activities): array
+    private function detailsAtTheTime(Location $location, Collection $activities, Builder $query): array
     {
         if ($activities->isEmpty()) {
             return [];
@@ -138,9 +171,18 @@ final class LocationHistory extends History
 
         $ids = $activities->pluck('subject_id')->unique()->all();
         // Put in the query itself, as SQL Server limits how many bindings it can have.
-        $locations = Location::query()->whereIntegerInRaw('id', $ids)->get()->keyBy('id');
-        $all = $this->locationActivities($location)
+        $current = $query->whereIntegerInRaw('id', $ids)->get()->keyBy('id');
+        // Only those that can have a name or kind, as an item can have many more
+        // changes to its quantity.
+        $all = Activity::query()
+            ->where('user_id', $location->user_id)
+            ->where('subject_type', $query->getModel()->getMorphClass())
             ->whereIntegerInRaw('subject_id', $ids)
+            ->where(fn (Builder $either) => $either
+                ->whereNotNull('attribute_changes->attributes->name')
+                ->orWhereNotNull('attribute_changes->old->name')
+                ->orWhereNotNull('attribute_changes->attributes->kind')
+                ->orWhereNotNull('attribute_changes->old->kind'))
             ->orderBy('id')
             ->get()
             ->groupBy('subject_id');
@@ -148,17 +190,20 @@ final class LocationHistory extends History
         $details = [];
 
         foreach ($activities as $activity) {
-            $upToThen = $all[$activity->subject_id]->where('id', '<=', $activity->id)->reverse();
-            $fromThen = $all[$activity->subject_id]->where('id', '>=', $activity->id);
-            $now = $locations->get($activity->subject_id);
+            $withDetails = $all->get($activity->subject_id, new Collection);
+            $upToThen = $withDetails->where('id', '<=', $activity->id)->reverse();
+            $fromThen = $withDetails->where('id', '>=', $activity->id);
+            $now = $current->get($activity->subject_id);
 
-            $at = fn (string $field, ?string $current): ?string => $this->firstValue($upToThen, $field, 'attributes')
+            $at = fn (string $field, ?string $value): ?string => $this->firstValue($upToThen, $field, 'attributes')
                 ?? $this->firstValue($fromThen, $field, 'old')
-                ?? $current;
+                ?? $value;
 
             $details[$activity->id] = [
                 'name' => $at('name', $now?->name),
-                'kind' => $at('kind', $now?->kind->label()),
+                'kind' => $this->isAboutItem($activity)
+                    ? (string) __('Item')
+                    : $at('kind', $now instanceof Location ? $now->kind->label() : null),
             ];
         }
 
