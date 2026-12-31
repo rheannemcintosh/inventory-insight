@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Settings;
 
+use App\Models\Passkey;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -189,6 +190,36 @@ class SecurityTest extends TestCase
             ->where('passkeys.1.last_used_at', '2026-12-30T14:05:00.000000Z'));
     }
 
+    public function test_a_user_can_remove_their_own_passkey()
+    {
+        $this->skipUnlessFortifyHas(Features::passkeys());
+
+        $user = User::factory()->create();
+        $passkey = $this->passkeyFor($user);
+
+        $this->actingAs($user)
+            ->withSession(['auth.password_confirmed_at' => time()])
+            ->from(route('security.edit'))
+            ->delete(route('passkey.destroy', $passkey))
+            ->assertRedirect(route('security.edit'));
+
+        $this->assertModelMissing($passkey);
+    }
+
+    public function test_a_user_cannot_remove_another_users_passkey()
+    {
+        $this->skipUnlessFortifyHas(Features::passkeys());
+
+        $passkey = $this->passkeyFor(User::factory()->create());
+
+        $this->actingAs(User::factory()->create())
+            ->withSession(['auth.password_confirmed_at' => time()])
+            ->delete(route('passkey.destroy', $passkey))
+            ->assertForbidden();
+
+        $this->assertModelExists($passkey);
+    }
+
     public function test_changing_the_password_shows_when_it_was_changed()
     {
         $user = User::factory()->create();
@@ -246,6 +277,11 @@ class SecurityTest extends TestCase
         $this->assertAuthenticated();
         $this->assertNotSame($old, $user->refresh()->password);
         $this->assertNull($user->password_changed_at);
+    }
+
+    private function passkeyFor(User $user): Passkey
+    {
+        return $user->passkeys()->create(['name' => 'Laptop', 'credential_id' => 'laptop', 'credential' => []]);
     }
 
     private function securityPageFor(User $user): TestResponse
