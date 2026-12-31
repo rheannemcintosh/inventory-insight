@@ -136,7 +136,11 @@ const deleting = ref(false);
                 class="text-muted-foreground rounded-lg border border-dashed p-6 text-center text-sm"
                 data-test="nothing-inside"
             >
-                Nothing has been added here yet.
+                {{
+                    items.length
+                        ? 'There are no locations here yet.'
+                        : 'Nothing has been added here yet.'
+                }}
             </p>
 
             <LocationTree

@@ -166,6 +166,7 @@ class LocationTreeTest extends TestCase
             'description' => $location->description,
             'kind' => $kind,
             'kindLabel' => $kindLabel,
+            'items' => [],
             'children' => $children,
         ];
     }

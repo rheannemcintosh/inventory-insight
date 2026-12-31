@@ -151,8 +151,9 @@ class LocationController extends Controller
     }
 
     /**
-     * Everything inside a location, each with what is inside it in turn, and
-     * every level in name order.
+     * Everything inside a location, each with the items in it and what is
+     * inside it in turn, and every level in name order. The location's own items
+     * are left out, as its page already lists them.
      *
      * @return list<array<string, mixed>>
      */
@@ -165,6 +166,8 @@ class LocationController extends Controller
                 'description' => $child->description,
                 'kind' => $child->kind->value,
                 'kindLabel' => $child->kind->label(),
+                'items' => array_values($child->items->inNameOrder()
+                    ->map(fn (Item $item): array => $item->only(['id', 'name', 'quantity']))->all()),
                 'children' => $this->treeInside($child),
             ])->all());
     }
