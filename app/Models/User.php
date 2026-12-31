@@ -7,6 +7,7 @@ use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
@@ -15,6 +16,9 @@ use Illuminate\Support\Facades\DB;
 use Laravel\Fortify\Contracts\PasskeyUser;
 use Laravel\Fortify\PasskeyAuthenticatable;
 use Laravel\Fortify\TwoFactorAuthenticatable;
+use Spatie\Activitylog\Models\Activity;
+use Spatie\Activitylog\Models\Concerns\LogsActivity;
+use Spatie\Activitylog\Support\LogOptions;
 
 /**
  * @property int $id
@@ -35,7 +39,28 @@ use Laravel\Fortify\TwoFactorAuthenticatable;
 class User extends Authenticatable implements PasskeyUser
 {
     /** @use HasFactory<UserFactory> */
-    use HasFactory, Notifiable, PasskeyAuthenticatable, TwoFactorAuthenticatable;
+    use HasFactory, LogsActivity, Notifiable, PasskeyAuthenticatable, TwoFactorAuthenticatable;
+
+    /**
+     * Log changes to only the name and email, so that a password or any other
+     * secret can never be saved in an entry.
+     */
+    public function getActivitylogOptions(): LogOptions
+    {
+        return LogOptions::defaults()
+            ->useLogName('user')
+            ->logOnly(['name', 'email'])
+            ->logOnlyDirty()
+            ->dontLogEmptyChanges();
+    }
+
+    /**
+     * Save whose account it is with each entry, as Location does.
+     */
+    public function beforeActivityLogged(Activity $activity, string $event): void
+    {
+        $activity->setAttribute('user_id', $this->id);
+    }
 
     /**
      * Every location the user has, from places down to boxes.
@@ -52,13 +77,25 @@ class User extends Authenticatable implements PasskeyUser
      * changes. Security settings have dates of their own, and signing in can
      * save the user too, such as by using up a recovery code.
      *
+     * The change and its activity entry are saved together or not at all. It
+     * stops if the account has been deleted in another tab, so that no entry
+     * is left behind with the user's details.
+     *
      * @param  array<string, mixed>  $options
+     *
+     * @throws ModelNotFoundException
      */
     public function save(array $options = []): bool
     {
-        return $this->exists && ! $this->isDirty(['name', 'email'])
-            ? static::withoutTimestamps(fn (): bool => parent::save($options))
-            : parent::save($options);
+        return DB::transaction(function () use ($options): bool {
+            if ($this->exists && $this->isDirty()) {
+                self::query()->whereKey($this->id)->lockForUpdate()->firstOrFail();
+            }
+
+            return $this->exists && ! $this->isDirty(['name', 'email'])
+                ? static::withoutTimestamps(fn (): bool => parent::save($options))
+                : parent::save($options);
+        });
     }
 
     /**
@@ -86,14 +123,19 @@ class User extends Authenticatable implements PasskeyUser
 
     /**
      * Delete the user's places, and with them everything inside, before the
-     * user, since the database cannot do it on delete.
+     * user, since the database cannot do it on delete. Every activity entry
+     * about any of them goes last, because deleting them saves more.
      */
     public function delete(): ?bool
     {
         return DB::transaction(function (): ?bool {
             $this->places()->get()->each(fn (Location $place): ?bool => $place->delete());
 
-            return parent::delete();
+            $deleted = parent::delete();
+
+            Activity::query()->where('user_id', $this->id)->delete();
+
+            return $deleted;
         });
     }
 
