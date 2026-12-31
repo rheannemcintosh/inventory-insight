@@ -31,6 +31,7 @@ Know what you have, and where it is.
     - [Map Out Rooms and Storage](#map-out-rooms-and-storage)
     - [See Everything at Once](#see-everything-at-once)
     - [Change It as Things Move](#change-it-as-things-move)
+    - [See What Changed](#see-what-changed)
     - [Keep It to Yourself](#keep-it-to-yourself)
 - [How It Works](#how-it-works)
     - [Architecture](#architecture)
@@ -80,9 +81,15 @@ Open a place or a room to see everything inside it as a tree. You can close the 
 - **Move** a location somewhere else, even to a different place. Everything inside it moves too.
 - **Delete** a location and everything inside it. The app first tells you how many locations that includes.
 
+### See What Changed
+
+Every location shows when it was created and last updated. Its history lists each change to its name, description and kind, and each move, with what it was before and after. That helps when a label stops making sense, or something isn't where it used to be.
+
+Your account has the same dates, and a history of changes to your name and email.
+
 ### Keep It to Yourself
 
-Everyone has their own account and only sees and changes their own locations. You can protect your account with two-factor sign-in or a passkey.
+Everyone has their own account and only sees and changes their own locations. You can protect your account with two-factor sign-in or a passkey. The security page shows when two-factor sign-in was turned on, when each passkey was added and when you last changed your password, so a change you didn't expect is easier to notice.
 
 ## How It Works
 
@@ -98,7 +105,7 @@ flowchart TB
         Model["Location model<br/>what can go inside what"]
     end
 
-    DB[("SQL Server<br/>users and locations")]
+    DB[("SQL Server<br/>users, locations<br/>and activity log")]
 
     Pages <-->|Inertia| Auth
     Pages <-->|Inertia| Controllers
@@ -110,6 +117,8 @@ flowchart TB
 Inventory Insight is a single [Laravel](https://laravel.com/) app. Its pages are [Vue](https://vuejs.org/) components, and [Inertia.js](https://inertiajs.com/) passes data between them and Laravel's controllers, so there is no separate API. [Laravel Fortify](https://laravel.com/docs/13.x/fortify) handles accounts and sign-in.
 
 Controllers check each request, and policies make sure it is for one of the user's own locations. Every location is a row in one [SQL Server](https://www.microsoft.com/sql-server) table that points to the location it is inside. The location model checks that each one fits where it is put, so a room can't end up inside a drawer.
+
+[Laravel Activitylog](https://github.com/spatie/laravel-activitylog) records each change to a location, or to a user's name and email, in an activity log table in the same database. The history pages read from it. Passwords and other secrets are never saved there.
 
 ### From Merge to Production
 
