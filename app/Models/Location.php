@@ -128,12 +128,16 @@ class Location extends Model
 
     /**
      * Load everything inside this location, at every level, with one query for
-     * each level however many locations there are. The last level loaded is
-     * always empty, so that reading what is inside a box needs no more queries.
+     * the locations and one for the items at each level, however many there are.
+     * The last level loaded is always empty, so that reading what is inside a
+     * box needs no more queries.
      */
     public function loadEverythingInside(): static
     {
-        return $this->load(implode('.', array_fill(0, LocationKind::Box->level(), 'children')));
+        return $this->load(array_map(
+            fn (int $level): string => str_repeat('children.', $level).'items',
+            range(0, LocationKind::Box->level()),
+        ));
     }
 
     /**
@@ -224,6 +228,19 @@ class Location extends Model
         return $this->children->reduce(
             fn (int $count, Location $child): int => $count + 1 + $child->countInside(),
             0,
+        );
+    }
+
+    /**
+     * How many items are in this location and in every location inside it. Each
+     * one counts once, whatever its quantity. Load everything inside it first,
+     * so that this needs no queries of its own.
+     */
+    public function countItemsInside(): int
+    {
+        return $this->children->reduce(
+            fn (int $count, Location $child): int => $count + $child->countItemsInside(),
+            $this->items->count(),
         );
     }
 

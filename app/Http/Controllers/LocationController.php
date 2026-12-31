@@ -48,9 +48,9 @@ class LocationController extends Controller
      * Show a location with when it was created and last updated, what is
      * directly inside it in name order, the path to it, the kinds that can be
      * added to it, which is none for a box, and the kinds it can be changed to,
-     * which is none for a place or a room. It also has how many locations would
-     * be deleted with it, and a place or a room has the tree of everything
-     * inside it. Every kind has the items directly in it, in name order, and
+     * which is none for a place or a room. It also has how many locations and
+     * items would be deleted with it, and a place or a room has the tree of
+     * everything inside it. Every kind has the items directly in it, in name order, and
      * the types of use to choose from when adding one. Where it can be moved to
      * is only worked out when asked for, as it needs all of the user's
      * locations.
@@ -90,6 +90,7 @@ class LocationController extends Controller
                 'example' => $use->example(),
             ], ItemUse::cases()),
             'insideCount' => $location->countInside(),
+            'insideItemCount' => $location->countItemsInside(),
             'destinations' => Inertia::optional(fn (): array => $location->possibleParents()
                 ->map(fn (Location $parent): array => [
                     'id' => $parent->id,

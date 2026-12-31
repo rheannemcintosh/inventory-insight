@@ -59,6 +59,8 @@ defineProps<{
     itemUses: ItemUseOption[];
     // How many locations are inside this one, counting every level.
     insideCount: number;
+    // How many items are in this location or anywhere inside it.
+    insideItemCount: number;
 }>();
 
 const adding = ref(false);
@@ -195,6 +197,7 @@ const deleting = ref(false);
             v-model:open="deleting"
             :location="location"
             :inside-count="insideCount"
+            :inside-item-count="insideItemCount"
         />
     </div>
 </template>
