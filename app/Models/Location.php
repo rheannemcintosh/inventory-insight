@@ -117,6 +117,16 @@ class Location extends Model
     }
 
     /**
+     * The items directly in this location, not those in the locations inside it.
+     *
+     * @return HasMany<Item, $this>
+     */
+    public function items(): HasMany
+    {
+        return $this->hasMany(Item::class);
+    }
+
+    /**
      * Load everything inside this location, at every level, with one query for
      * each level however many locations there are. The last level loaded is
      * always empty, so that reading what is inside a box needs no more queries.
@@ -231,17 +241,20 @@ class Location extends Model
     }
 
     /**
-     * Delete everything inside this location, deepest first, and then the
-     * location itself. SQL Server does not allow a cascading foreign key from
-     * a table to itself, so the database cannot do it.
+     * Delete everything inside this location, deepest first, then the items in
+     * it, and then the location itself. SQL Server does not allow a cascading
+     * foreign key from a table to itself, so the database cannot do it, and
+     * deleting each item here saves an activity entry for it.
      */
     public function delete(): ?bool
     {
         return DB::transaction(function (): ?bool {
-            // Nothing can be added inside it once this has the lock.
+            // Nothing can be added inside it, and no item moved out of it, once
+            // this has the lock.
             self::query()->whereKey($this->id)->lockForUpdate()->first();
 
             $this->children()->get()->each(fn (Location $child): ?bool => $child->delete());
+            $this->items()->get()->each(fn (Item $item): ?bool => $item->delete());
 
             return parent::delete();
         });

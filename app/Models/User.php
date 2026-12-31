@@ -122,9 +122,10 @@ class User extends Authenticatable implements PasskeyUser
     }
 
     /**
-     * Delete the user's places, and with them everything inside, before the
-     * user, since the database cannot do it on delete. Every activity entry
-     * about any of them goes last, because deleting them saves more.
+     * Delete the user's places, and with them every location and item inside,
+     * before the user, since the database cannot do it on delete. Every
+     * activity entry about any of them goes last, because deleting them saves
+     * more.
      */
     public function delete(): ?bool
     {
