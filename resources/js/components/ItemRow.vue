@@ -4,11 +4,12 @@ import ConfirmQuantity from '@/components/ConfirmQuantity.vue';
 import ItemMenu from '@/components/ItemMenu.vue';
 import { Badge } from '@/components/ui/badge';
 import { formatDate } from '@/lib/dateTime';
-import type { Item, ItemUseOption } from '@/types';
+import type { Item, ItemUseOption, Location } from '@/types';
 
 // An item in the list of what a location has in it.
 defineProps<{
     item: Item;
+    location: Location;
     // The types of use to choose from when editing it.
     uses: ItemUseOption[];
 }>();
@@ -43,7 +44,7 @@ defineProps<{
                 <ConfirmQuantity :item="item" />
                 <ChangeQuantity :item="item" />
             </div>
-            <ItemMenu :item="item" :uses="uses" />
+            <ItemMenu :item="item" :location="location" :uses="uses" />
         </div>
     </li>
 </template>

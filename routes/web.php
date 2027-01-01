@@ -64,6 +64,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
         ->missing($notFound)
         ->name('items.confirmation.update');
 
+    Route::delete('locations/{location}/items/{item}', [ItemController::class, 'destroy'])
+        ->name('locations.items.destroy');
+
     Route::patch('items/{item}/location', [ItemLocationController::class, 'update'])
         ->middleware('can:update,item')
         ->missing($notFound)

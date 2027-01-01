@@ -6,7 +6,9 @@ use App\Http\Requests\StoreItemRequest;
 use App\Http\Requests\UpdateItemRequest;
 use App\Models\Item;
 use App\Models\Location;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Inertia\Inertia;
 
 class ItemController extends Controller
@@ -37,5 +39,33 @@ class ItemController extends Controller
         Inertia::flash('toast', ['type' => 'success', 'message' => __(':name updated.', ['name' => $item->name])]);
 
         return to_route('locations.show', $item->location_id);
+    }
+
+    /**
+     * Delete an item from a location, and stay on the location's page. The
+     * address has the location, as an item that is already gone cannot say
+     * which page that is. One that is gone or was moved, and one that belongs
+     * to another user, get the same answer, so nobody can tell that the other
+     * user's exists.
+     */
+    public function destroy(Request $request, string $location, string $item): RedirectResponse
+    {
+        $found = $request->user()->locations()->find($location)?->items()->find($item);
+
+        try {
+            $found?->delete();
+        } catch (ModelNotFoundException) {
+            // Deleted in another tab since it was found.
+            $found = null;
+        }
+
+        Inertia::flash('toast', $found === null
+            ? ['type' => 'error', 'message' => __('That item can\'t be found. It may have already been moved or deleted.')]
+            : ['type' => 'success', 'message' => __(':name deleted.', ['name' => $found->name])]);
+
+        // The location could have been deleted too, and with it the item.
+        return $request->user()->locations()->whereKey($location)->exists()
+            ? to_route('locations.show', $location)
+            : to_route('locations.index');
     }
 }

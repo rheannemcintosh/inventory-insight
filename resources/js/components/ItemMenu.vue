@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { Ellipsis, FolderInput, Pencil } from '@lucide/vue';
+import { Ellipsis, FolderInput, Pencil, Trash2 } from '@lucide/vue';
 import { ref, useTemplateRef } from 'vue';
+import DeleteItemDialog from '@/components/DeleteItemDialog.vue';
 import EditItemDialog from '@/components/EditItemDialog.vue';
 import MoveDialog from '@/components/MoveDialog.vue';
 import { Button } from '@/components/ui/button';
@@ -11,17 +12,20 @@ import {
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { update as move } from '@/routes/items/location';
-import type { Item, ItemUseOption } from '@/types';
+import type { Item, ItemUseOption, Location } from '@/types';
 
 // A menu of the less common things to do with an item. Each one opens a dialog
 // from outside the menu, which goes away once something is chosen from it.
 defineProps<{
     item: Item;
+    // The location it is in.
+    location: Location;
     uses: ItemUseOption[];
 }>();
 
 const editing = ref(false);
 const moving = ref(false);
+const deleting = ref(false);
 
 const trigger = useTemplateRef<InstanceType<typeof Button>>('trigger');
 
@@ -63,6 +67,15 @@ const focusTrigger = (event: Event) => {
                 <FolderInput />
                 Move
             </DropdownMenuItem>
+            <DropdownMenuItem
+                variant="destructive"
+                :aria-label="`Delete ${item.name}`"
+                data-test="delete-item-button"
+                @select="deleting = true"
+            >
+                <Trash2 />
+                Delete
+            </DropdownMenuItem>
         </DropdownMenuContent>
     </DropdownMenu>
 
@@ -80,6 +93,13 @@ const focusTrigger = (event: Event) => {
         description="Choose where to put it. Its details stay the same."
         choices="itemDestinations"
         field="location_id"
+        @close-auto-focus="focusTrigger"
+    />
+
+    <DeleteItemDialog
+        v-model:open="deleting"
+        :item="item"
+        :location="location"
         @close-auto-focus="focusTrigger"
     />
 </template>

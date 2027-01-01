@@ -99,6 +99,7 @@ watch(
                 v-for="item in items"
                 :key="item.id"
                 :item="item"
+                :location="location"
                 :uses="uses"
             />
         </ul>
