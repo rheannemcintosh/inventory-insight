@@ -6,6 +6,7 @@ import CreatedUpdated from '@/components/CreatedUpdated.vue';
 import DeleteLocationDialog from '@/components/DeleteLocationDialog.vue';
 import EditLocation from '@/components/EditLocation.vue';
 import LocationFormDialog from '@/components/LocationFormDialog.vue';
+import LocationItems from '@/components/LocationItems.vue';
 import LocationTree from '@/components/LocationTree.vue';
 import MoveLocation from '@/components/MoveLocation.vue';
 import TextLink from '@/components/TextLink.vue';
@@ -14,6 +15,8 @@ import { Button } from '@/components/ui/button';
 import { history, index, show } from '@/routes/locations';
 import { store } from '@/routes/locations/children';
 import type {
+    Item,
+    ItemUseOption,
     Location,
     LocationKindOption,
     LocationPathStep,
@@ -50,6 +53,10 @@ defineProps<{
     // This location's kind, and the kinds it can be changed to, which is none
     // for a place or a room.
     edit: { kind: string; kinds: LocationKindOption[] };
+    // The items directly in this location, in name order.
+    items: Item[];
+    // The types of use an item can have.
+    itemUses: ItemUseOption[];
     // How many locations are inside this one, counting every level.
     insideCount: number;
 }>();
@@ -163,6 +170,8 @@ const deleting = ref(false);
                 </li>
             </ul>
         </section>
+
+        <LocationItems :location="location" :items="items" :uses="itemUses" />
 
         <LocationFormDialog
             v-if="kinds.length"

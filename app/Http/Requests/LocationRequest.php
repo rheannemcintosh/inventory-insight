@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Concerns\FitsColumn;
 use App\Exceptions\InvalidLocationPlacement;
 use App\Models\Location;
 use Closure;
@@ -17,6 +18,8 @@ use Illuminate\Validation\ValidationException;
  */
 abstract class LocationRequest extends FormRequest
 {
+    use FitsColumn;
+
     private const NAME_MAX_LENGTH = 100;
 
     private const DESCRIPTION_MAX_LENGTH = 255;
@@ -96,25 +99,5 @@ abstract class LocationRequest extends FormRequest
     protected function nameTakenMessage(): string
     {
         return __('You already have a place with that name.');
-    }
-
-    /**
-     * Fail when the value could not be stored in its column, because it is not
-     * valid text or is too long. SQL Server counts most emoji as two characters,
-     * which the `max` rule does not.
-     */
-    private function fitsColumn(int $max, string $message): Closure
-    {
-        return function (string $attribute, mixed $value, Closure $fail) use ($max, $message): void {
-            if (! is_string($value)) {
-                return;
-            }
-
-            if (! mb_check_encoding($value, 'UTF-8')) {
-                $fail(__('That contains characters that cannot be saved.'));
-            } elseif (strlen(mb_convert_encoding($value, 'UTF-16LE', 'UTF-8')) / 2 > $max) {
-                $fail($message);
-            }
-        };
     }
 }

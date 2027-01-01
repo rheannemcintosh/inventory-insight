@@ -2,6 +2,7 @@
 
 namespace App\Collections;
 
+use App\Concerns\SortsByName;
 use App\Models\Location;
 use Illuminate\Database\Eloquent\Collection;
 
@@ -10,14 +11,7 @@ use Illuminate\Database\Eloquent\Collection;
  */
 class LocationCollection extends Collection
 {
-    /**
-     * Sort by name the way a person would, ignoring upper and lower case and
-     * with numbers in counting order, so Bedroom 2 comes before Bedroom 10.
-     */
-    public function inNameOrder(): static
-    {
-        return $this->sortBy('name', SORT_NATURAL | SORT_FLAG_CASE)->values();
-    }
+    use SortsByName;
 
     /**
      * Sort a user's locations as they are in the tree, with each one followed by

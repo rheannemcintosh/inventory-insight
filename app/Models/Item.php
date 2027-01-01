@@ -2,9 +2,11 @@
 
 namespace App\Models;
 
+use App\Collections\ItemCollection;
 use App\Enums\ItemUse;
 use Carbon\CarbonImmutable;
 use Database\Factories\ItemFactory;
+use Illuminate\Database\Eloquent\Attributes\CollectedBy;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -28,6 +30,7 @@ use Spatie\Activitylog\Support\LogOptions;
  * @property CarbonImmutable|null $created_at
  * @property CarbonImmutable|null $updated_at
  */
+#[CollectedBy(ItemCollection::class)]
 #[Fillable(['name', 'quantity', 'use', 'accurate_on'])]
 class Item extends Model
 {

@@ -19,4 +19,16 @@ enum ItemUse: string
             self::Keep => __('Keep'),
         };
     }
+
+    /**
+     * Something that gets used this way, to help with choosing.
+     */
+    public function example(): string
+    {
+        return match ($this) {
+            self::UseUp => __('cotton wool pads or passata'),
+            self::UseUntilEmpty => __('face serum'),
+            self::Keep => __('scissors'),
+        };
+    }
 }
