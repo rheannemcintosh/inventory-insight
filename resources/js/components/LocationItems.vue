@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Plus } from '@lucide/vue';
-import { ref, useTemplateRef } from 'vue';
+import { nextTick, ref, useTemplateRef, watch } from 'vue';
 import ItemDetailsFields from '@/components/ItemDetailsFields.vue';
 import ItemFormDialog from '@/components/ItemFormDialog.vue';
 import ItemQuantityFields from '@/components/ItemQuantityFields.vue';
@@ -10,7 +10,7 @@ import { store } from '@/routes/locations/items';
 import type { Item, ItemUseOption, Location } from '@/types';
 
 // The items directly in a location, and a form to add another.
-defineProps<{
+const props = defineProps<{
     location: Location;
     // In name order.
     items: Item[];
@@ -29,12 +29,37 @@ const focusAddButton = (event: Event) => {
         addButton.value.$el.focus();
     }
 };
+
+const heading = useTemplateRef<HTMLHeadingElement>('heading');
+
+// An item's row goes when it leaves, along with the menu that had the focus. So
+// the focus moves to the top of the list, unless it is already somewhere else.
+watch(
+    () => props.items.map((item) => item.id),
+    async (now, before) => {
+        if (before.every((id) => now.includes(id))) {
+            return;
+        }
+
+        await nextTick();
+        // The dialog gives the focus back after it has closed.
+        setTimeout(() => {
+            if (document.activeElement === document.body) {
+                heading.value?.focus();
+            }
+        });
+    },
+);
 </script>
 
 <template>
     <section class="space-y-3" data-test="items">
         <div class="flex items-center justify-between gap-4">
-            <h2 class="min-w-0 font-medium wrap-anywhere">
+            <h2
+                ref="heading"
+                tabindex="-1"
+                class="min-w-0 font-medium wrap-anywhere outline-none"
+            >
                 Items in {{ location.name }}
             </h2>
             <Button

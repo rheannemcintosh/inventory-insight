@@ -200,10 +200,31 @@ class Location extends Model
     /**
      * Every location this one could be moved into, in any of the user's places,
      * in the order of the tree. It is never offered the one it is already in,
-     * and a place has none to choose from. The path to each one is loaded, so
-     * that reading it needs no more queries.
+     * and a place has none to choose from.
      */
     public function possibleParents(): LocationCollection
+    {
+        return $this->allOfTheUsersInTreeOrder()
+            ->filter(fn (Location $location): bool => $location->id !== $this->parent_id
+                && $location->kind->canContain($this->kind))
+            ->values();
+    }
+
+    /**
+     * Every location the items in this one could be moved to, which is all of
+     * the user's others, in the order of the tree.
+     */
+    public function possibleItemDestinations(): LocationCollection
+    {
+        return $this->allOfTheUsersInTreeOrder()->except([$this->id])->values();
+    }
+
+    /**
+     * All of the locations of the user this one belongs to, in the order of the
+     * tree. The path to each one is loaded, so that reading it needs no more
+     * queries.
+     */
+    private function allOfTheUsersInTreeOrder(): LocationCollection
     {
         $locations = self::query()->where('user_id', $this->user_id)->get();
         $byId = $locations->keyBy('id');
@@ -213,10 +234,7 @@ class Location extends Model
                 'parent',
                 $location->parent_id === null ? null : $byId->get($location->parent_id),
             ))
-            ->inTreeOrder()
-            ->filter(fn (Location $location): bool => $location->id !== $this->parent_id
-                && $location->kind->canContain($this->kind))
-            ->values();
+            ->inTreeOrder();
     }
 
     /**

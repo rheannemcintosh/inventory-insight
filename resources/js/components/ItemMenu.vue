@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { Ellipsis, Pencil } from '@lucide/vue';
+import { Ellipsis, FolderInput, Pencil } from '@lucide/vue';
 import { ref, useTemplateRef } from 'vue';
 import EditItemDialog from '@/components/EditItemDialog.vue';
+import MoveDialog from '@/components/MoveDialog.vue';
 import { Button } from '@/components/ui/button';
 import {
     DropdownMenu,
@@ -9,6 +10,7 @@ import {
     DropdownMenuItem,
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import { update as move } from '@/routes/items/location';
 import type { Item, ItemUseOption } from '@/types';
 
 // A menu of the less common things to do with an item. Each one opens a dialog
@@ -19,6 +21,7 @@ defineProps<{
 }>();
 
 const editing = ref(false);
+const moving = ref(false);
 
 const trigger = useTemplateRef<InstanceType<typeof Button>>('trigger');
 
@@ -46,11 +49,19 @@ const focusTrigger = (event: Event) => {
         <DropdownMenuContent align="end">
             <DropdownMenuItem
                 :aria-label="`Edit ${item.name}`"
-                data-test="edit-item"
+                data-test="edit-item-button"
                 @select="editing = true"
             >
                 <Pencil />
                 Edit
+            </DropdownMenuItem>
+            <DropdownMenuItem
+                :aria-label="`Move ${item.name}`"
+                data-test="move-item-button"
+                @select="moving = true"
+            >
+                <FolderInput />
+                Move
             </DropdownMenuItem>
         </DropdownMenuContent>
     </DropdownMenu>
@@ -59,6 +70,16 @@ const focusTrigger = (event: Event) => {
         v-model:open="editing"
         :item="item"
         :uses="uses"
+        @close-auto-focus="focusTrigger"
+    />
+
+    <MoveDialog
+        v-model:open="moving"
+        :form="move.form(item.id)"
+        :title="`Move ${item.name}`"
+        description="Choose where to put it. Its details stay the same."
+        choices="itemDestinations"
+        field="location_id"
         @close-auto-focus="focusTrigger"
     />
 </template>
