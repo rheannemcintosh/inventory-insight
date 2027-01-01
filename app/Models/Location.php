@@ -43,6 +43,10 @@ class Location extends Model
     protected static function booted(): void
     {
         static::saving(function (Location $location): void {
+            if ($location->isDirty()) {
+                User::lockWhatTheyHave([$location->getOriginal('user_id'), $location->user_id]);
+            }
+
             if ($location->isDirty(['user_id', 'parent_id', 'kind'])) {
                 $location->ensurePlacementIsValid();
             } elseif ($location->isDirty()) {
@@ -284,8 +288,9 @@ class Location extends Model
     public function delete(): ?bool
     {
         return DB::transaction(function (): ?bool {
-            // Nothing can be added inside it, and no item moved out of it, once
-            // this has the lock.
+            // Nothing can be added inside it, or moved out of it, once this has
+            // both locks.
+            User::lockWhatTheyHave([$this->user_id]);
             self::query()->whereKey($this->id)->lockForUpdate()->first();
 
             $this->children()->get()->each(fn (Location $child): ?bool => $child->delete());

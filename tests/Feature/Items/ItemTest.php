@@ -165,7 +165,7 @@ class ItemTest extends TestCase
         }
     }
 
-    public function test_an_item_is_only_locked_after_its_location_so_that_a_move_and_a_deletion_cannot_clash()
+    public function test_an_item_is_only_locked_after_its_user_and_location_so_that_a_move_and_a_deletion_cannot_clash()
     {
         $drawer = Location::factory()->drawer()->inside(Location::factory()->create())->create();
         $item = Item::factory()->for($drawer->parent)->create();
@@ -177,9 +177,10 @@ class ItemTest extends TestCase
             array_column(DB::getQueryLog(), 'query'),
             fn (string $query): bool => str_contains($query, 'updlock'),
         ));
-        $this->assertCount(2, $locks);
-        $this->assertStringContainsString('[locations]', $locks[0]);
-        $this->assertStringContainsString('[items]', $locks[1]);
+        $this->assertCount(3, $locks);
+        $this->assertStringContainsString('[users]', $locks[0]);
+        $this->assertStringContainsString('[locations]', $locks[1]);
+        $this->assertStringContainsString('[items]', $locks[2]);
         $this->assertTrue($item->refresh()->location->is($drawer));
     }
 
