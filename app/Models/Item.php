@@ -122,18 +122,22 @@ class Item extends Model
     /**
      * Hold on to the item and the location it is in, and the one it is moving
      * from if it is moving, so that none of them can be changed or deleted in
-     * another tab meanwhile. Locations are always locked before what is in
-     * them, as when one is deleted. It stops if any of it is already gone, the
-     * item is no longer where it was, or it is moving to another user, rather
-     * than recording a change that did not happen.
+     * another tab meanwhile. The user is always locked first, then locations,
+     * then what is in them, as when a location is deleted. It stops if any of
+     * it is already gone, the item is no longer where it was, or it is moving
+     * to another user, rather than recording a change that did not happen.
      *
      * @throws ModelNotFoundException
      * @throws InvalidLocationPlacement
      */
     private function lockWithLocation(): void
     {
+        $ids = array_unique(array_filter([$this->getOriginal('location_id'), $this->location_id]));
+
+        User::lockWhatTheyHave(Location::query()->whereKey($ids)->pluck('user_id'));
+
         $locations = Location::query()
-            ->whereKey(array_unique(array_filter([$this->getOriginal('location_id'), $this->location_id])))
+            ->whereKey($ids)
             ->orderBy('id')
             ->lockForUpdate()
             ->get();

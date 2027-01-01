@@ -99,6 +99,24 @@ class User extends Authenticatable implements PasskeyUser
     }
 
     /**
+     * Wait for anything else that is changing these users' locations or items,
+     * and make it wait for this until the transaction is done. Everything that
+     * changes, moves or deletes one does this before it locks any of them or
+     * reads what is inside them. Two changes can then never wait for each
+     * other, and nothing can be moved out of a location while it is deleted.
+     *
+     * @param  iterable<int, int|null>  $ids
+     */
+    public static function lockWhatTheyHave(iterable $ids): void
+    {
+        self::query()
+            ->whereKey(collect($ids)->filter()->unique()->values()->all())
+            ->orderBy('id')
+            ->lockForUpdate()
+            ->pluck('id');
+    }
+
+    /**
      * The user's places, which everything else is inside.
      *
      * @return HasMany<Location, $this>
@@ -130,6 +148,8 @@ class User extends Authenticatable implements PasskeyUser
     public function delete(): ?bool
     {
         return DB::transaction(function (): ?bool {
+            self::lockWhatTheyHave([$this->id]);
+
             $this->places()->get()->each(fn (Location $place): ?bool => $place->delete());
 
             $deleted = parent::delete();
