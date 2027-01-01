@@ -29,6 +29,7 @@ Know what you have, and where it is.
 - [Features](#features)
     - [Keep Each Place Separate](#keep-each-place-separate)
     - [Map Out Rooms and Storage](#map-out-rooms-and-storage)
+    - [Record What Is in Each One](#record-what-is-in-each-one)
     - [See Everything at Once](#see-everything-at-once)
     - [Change It as Things Move](#change-it-as-things-move)
     - [See What Changed](#see-what-changed)
@@ -55,7 +56,7 @@ It gets harder when belongings are spread over several places, such as a current
 
 Inventory Insight keeps a map of the places you store things. The map follows how each place is really laid out, from the place itself down to a single box, so every shelf, drawer and box has a clear position. A short description on each one says what belongs there.
 
-Today the app covers the places, rooms and storage. It does not record the individual items kept in them.
+The app also records the items kept in each location, with how many there are and when that was last checked. You can see what is in a cupboard without opening it, and tell how far to trust the number.
 
 ## Features
 
@@ -71,25 +72,37 @@ Add locations inside each other, as deep as you need:
 
 Each location is a place, room, furniture group, piece of furniture, shelf, drawer, box or something else, and can have a description. You can skip levels, so a box can sit directly in a room.
 
+### Record What Is in Each One
+
+Add items to any location, from a whole place to a single box. Each item has:
+
+- a **quantity**, which counts whole ones and can be zero
+- a **type of use**: Use Up for things used once each, such as passata, Use Until Empty for things used many times, such as face serum, or Keep for things kept until they break, such as scissors
+- an **accurate as of** date, for when the quantity was last known to be right.
+
+When you check a cupboard, one button confirms that a quantity is still right today. If it isn't, change it and the date moves too. Correcting an item's name or type of use leaves the date alone, so an old quantity never looks newly checked.
+
 ### See Everything at Once
 
-Open a place or a room to see everything inside it as a tree. You can close the branches you don't need, and select any location to open it.
+Open a place or a room to see everything inside it as a tree, with the items in each location shown under it. You can close the branches you don't need, and select any location to open it.
 
 ### Change It as Things Move
 
-- **Edit** a location's name and description, and change what kind of storage it is.
-- **Move** a location somewhere else, even to a different place. Everything inside it moves too.
-- **Delete** a location and everything inside it. The app first tells you how many locations that includes.
+- **Edit** a location's name and description, and change what kind of storage it is. Edit an item's name and type of use.
+- **Move** a location or an item somewhere else, even to a different place. Everything inside a location moves with it.
+- **Delete** an item, or a location and everything inside it. Before deleting a location, the app tells you how many locations and items that includes.
 
 ### See What Changed
 
-Every location shows when it was created and last updated. Its history lists each change to its name, description and kind, and each move, with what it was before and after. It also lists what was added, moved in or out, or deleted directly inside it. That helps when a label stops making sense, or something isn't where it used to be.
+Every location shows when it was created and last updated. Its history lists each change to its name, description and kind, and each move, with what it was before and after. It also lists the locations and items that were added, moved in or out, or deleted directly inside it. That helps when a label stops making sense, or something isn't where it used to be.
+
+Each item has the same dates and a history of its own, with every change to its quantity, name, type of use and accurate as of date, and each move.
 
 Your account has the same dates, and a history of changes to your name and email.
 
 ### Keep It to Yourself
 
-Everyone has their own account and only sees and changes their own locations. You can protect your account with two-factor sign-in or a passkey. The security page shows when two-factor sign-in was turned on, when each passkey was added and when you last changed your password, so a change you didn't expect is easier to notice.
+Everyone has their own account and only sees and changes their own locations and items. You can protect your account with two-factor sign-in or a passkey. The security page shows when two-factor sign-in was turned on, when each passkey was added and when you last changed your password, so a change you didn't expect is easier to notice.
 
 ## How It Works
 
@@ -102,10 +115,10 @@ flowchart TB
     subgraph Laravel["Laravel app"]
         Auth["Fortify<br/>accounts and sign-in"]
         Controllers["Controllers<br/>validation and policies"]
-        Model["Location model<br/>what can go inside what"]
+        Model["Location and Item models<br/>what can go inside what"]
     end
 
-    DB[("SQL Server<br/>users, locations<br/>and activity log")]
+    DB[("SQL Server<br/>users, locations, items<br/>and activity log")]
 
     Pages <-->|Inertia| Auth
     Pages <-->|Inertia| Controllers
@@ -116,9 +129,9 @@ flowchart TB
 
 Inventory Insight is a single [Laravel](https://laravel.com/) app. Its pages are [Vue](https://vuejs.org/) components, and [Inertia.js](https://inertiajs.com/) passes data between them and Laravel's controllers, so there is no separate API. [Laravel Fortify](https://laravel.com/docs/13.x/fortify) handles accounts and sign-in.
 
-Controllers check each request, and policies make sure it is for one of the user's own locations. Every location is a row in one [SQL Server](https://www.microsoft.com/sql-server) table that points to the location it is inside. The location model checks that each one fits where it is put, so a room can't end up inside a drawer.
+Controllers check each request, and policies make sure it is for one of the user's own locations or items. Every location is a row in one [SQL Server](https://www.microsoft.com/sql-server) table that points to the location it is inside. The location model checks that each one fits where it is put, so a room can't end up inside a drawer. Items have a table of their own, and each one belongs to the location it is in.
 
-[Laravel Activitylog](https://github.com/spatie/laravel-activitylog) records each change to a location, or to a user's name and email, in an activity log table in the same database. The history pages read from it. Passwords and other secrets are never saved there.
+[Laravel Activitylog](https://github.com/spatie/laravel-activitylog) records each change to a location, an item, or a user's name and email, in an activity log table in the same database. The history pages read from it. Passwords and other secrets are never saved there.
 
 ### From Merge to Production
 
