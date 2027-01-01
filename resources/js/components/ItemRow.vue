@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import ChangeQuantity from '@/components/ChangeQuantity.vue';
+import ConfirmQuantity from '@/components/ConfirmQuantity.vue';
 import { Badge } from '@/components/ui/badge';
 import { formatDate } from '@/lib/dateTime';
 import type { Item } from '@/types';
@@ -33,5 +35,9 @@ defineProps<{
                 formatDate(item.accurateOn)
             }}</time>
         </p>
+        <div class="flex flex-wrap gap-2 pt-1">
+            <ConfirmQuantity :item="item" />
+            <ChangeQuantity :item="item" />
+        </div>
     </li>
 </template>
