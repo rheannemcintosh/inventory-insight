@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Form, router } from '@inertiajs/vue3';
-import { ref, watch } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -16,11 +16,24 @@ import type { Location } from '@/types';
 
 // Asks before deleting a location. Cancel comes first so that it, and not the
 // delete button, has the focus when the dialog opens.
-defineProps<{
+const props = defineProps<{
     location: Location;
     // How many locations are inside this one, counting every level.
     insideCount: number;
+    // How many items are in this location or anywhere inside it.
+    insideItemCount: number;
 }>();
+
+// Such as "3 locations and 12 items", leaving out whichever there are none of.
+const alsoDeleted = computed(() =>
+    [
+        { count: props.insideCount, noun: 'location' },
+        { count: props.insideItemCount, noun: 'item' },
+    ]
+        .filter(({ count }) => count > 0)
+        .map(({ count, noun }) => `${count} ${noun}${count === 1 ? '' : 's'}`)
+        .join(' and '),
+);
 
 const open = defineModel<boolean>('open', { default: false });
 
@@ -35,7 +48,7 @@ watch(open, (isOpen) => {
 
     counting.value = true;
     router.reload({
-        only: ['insideCount'],
+        only: ['insideCount', 'insideItemCount'],
         // It has already been deleted. Trying to delete it says so.
         onHttpException: () => false,
         onFinish: () => (counting.value = false),
@@ -59,10 +72,8 @@ watch(open, (isOpen) => {
                         Delete {{ location.name }}?
                     </DialogTitle>
                     <DialogDescription>
-                        <template v-if="insideCount">
-                            This also deletes {{ insideCount }}
-                            {{ insideCount === 1 ? 'location' : 'locations' }}
-                            inside it.
+                        <template v-if="alsoDeleted">
+                            This also deletes {{ alsoDeleted }} inside it.
                         </template>
                         This can't be undone.
                     </DialogDescription>

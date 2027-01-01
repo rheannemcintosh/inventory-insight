@@ -52,8 +52,9 @@ class DeleteLocationTest extends TestCase
         DB::enableQueryLog();
 
         $this->assertSame(15, $place->loadEverythingInside()->countInside());
-        // The shelves, the boxes and then nothing inside the boxes.
-        $this->assertCount(3, DB::getQueryLog());
+        // The shelves, the boxes and then nothing inside the boxes, and the
+        // items in the place, on the shelves and in the boxes.
+        $this->assertCount(6, DB::getQueryLog());
     }
 
     public function test_deleting_a_location_deletes_everything_inside_it_and_shows_the_location_it_was_inside()
