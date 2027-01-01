@@ -1,13 +1,16 @@
 <script setup lang="ts">
 import ChangeQuantity from '@/components/ChangeQuantity.vue';
 import ConfirmQuantity from '@/components/ConfirmQuantity.vue';
+import ItemMenu from '@/components/ItemMenu.vue';
 import { Badge } from '@/components/ui/badge';
 import { formatDate } from '@/lib/dateTime';
-import type { Item } from '@/types';
+import type { Item, ItemUseOption } from '@/types';
 
 // An item in the list of what a location has in it.
 defineProps<{
     item: Item;
+    // The types of use to choose from when editing it.
+    uses: ItemUseOption[];
 }>();
 </script>
 
@@ -35,9 +38,12 @@ defineProps<{
                 formatDate(item.accurateOn)
             }}</time>
         </p>
-        <div class="flex flex-wrap gap-2 pt-1">
-            <ConfirmQuantity :item="item" />
-            <ChangeQuantity :item="item" />
+        <div class="flex items-start justify-between gap-2 pt-1">
+            <div class="flex min-w-0 flex-wrap gap-2">
+                <ConfirmQuantity :item="item" />
+                <ChangeQuantity :item="item" />
+            </div>
+            <ItemMenu :item="item" :uses="uses" />
         </div>
     </li>
 </template>

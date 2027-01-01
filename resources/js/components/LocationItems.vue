@@ -70,7 +70,12 @@ const focusAddButton = (event: Event) => {
         </div>
 
         <ul v-else class="divide-y rounded-lg border">
-            <ItemRow v-for="item in items" :key="item.id" :item="item" />
+            <ItemRow
+                v-for="item in items"
+                :key="item.id"
+                :item="item"
+                :uses="uses"
+            />
         </ul>
 
         <ItemFormDialog
