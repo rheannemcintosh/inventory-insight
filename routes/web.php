@@ -54,6 +54,11 @@ Route::middleware(['auth', 'verified'])->group(function () {
         ->missing($notFound)
         ->name('items.update');
 
+    Route::get('items/{item}/history', [ItemController::class, 'history'])
+        ->middleware('can:view,item')
+        ->missing($notFound)
+        ->name('items.history');
+
     Route::patch('items/{item}/quantity', [ItemQuantityController::class, 'update'])
         ->middleware('can:update,item')
         ->missing($notFound)

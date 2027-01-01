@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { Ellipsis, FolderInput, Pencil, Trash2 } from '@lucide/vue';
+import { Link } from '@inertiajs/vue3';
+import { Ellipsis, FolderInput, History, Pencil, Trash2 } from '@lucide/vue';
 import { ref, useTemplateRef } from 'vue';
 import DeleteItemDialog from '@/components/DeleteItemDialog.vue';
 import EditItemDialog from '@/components/EditItemDialog.vue';
@@ -11,11 +12,13 @@ import {
     DropdownMenuItem,
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import { history } from '@/routes/items';
 import { update as move } from '@/routes/items/location';
 import type { Item, ItemUseOption, Location } from '@/types';
 
-// A menu of the less common things to do with an item. Each one opens a dialog
-// from outside the menu, which goes away once something is chosen from it.
+// A menu of the less common things to do with an item. Its history is a page of
+// its own. Each of the others opens a dialog from outside the menu, which goes
+// away once something is chosen from it.
 defineProps<{
     item: Item;
     // The location it is in.
@@ -66,6 +69,17 @@ const focusTrigger = (event: Event) => {
             >
                 <FolderInput />
                 Move
+            </DropdownMenuItem>
+            <DropdownMenuItem as-child>
+                <Link
+                    class="cursor-pointer"
+                    :href="history(item.id)"
+                    :aria-label="`View history of ${item.name}`"
+                    data-test="item-history-link"
+                >
+                    <History />
+                    View history
+                </Link>
             </DropdownMenuItem>
             <DropdownMenuItem
                 variant="destructive"

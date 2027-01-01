@@ -6,10 +6,13 @@ use App\Http\Requests\StoreItemRequest;
 use App\Http\Requests\UpdateItemRequest;
 use App\Models\Item;
 use App\Models\Location;
+use App\Support\ItemHistory;
+use App\Support\Timestamps;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
+use Inertia\Response;
 
 class ItemController extends Controller
 {
@@ -26,6 +29,22 @@ class ItemController extends Controller
         Inertia::flash('toast', ['type' => 'success', 'message' => __(':name added.', ['name' => $item->name])]);
 
         return to_route('locations.show', $location);
+    }
+
+    /**
+     * Show when an item was created and last updated, and each change made to
+     * it, newest first, with the path to the location it is in.
+     */
+    public function history(Item $item, ItemHistory $history): Response
+    {
+        return Inertia::render('items/History', [
+            'item' => $item->only(['id', 'name']),
+            'location' => $item->location->only(['id', 'name']),
+            'path' => $item->location->path()
+                ->map(fn (Location $step): array => $step->only(['id', 'name'])),
+            'timestamps' => Timestamps::of($item),
+            'entries' => $history->of($item),
+        ]);
     }
 
     /**
