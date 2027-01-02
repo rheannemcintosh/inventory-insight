@@ -26,6 +26,7 @@ Know what you have, and where it is.
 - [Overview](#overview)
     - [The Problem](#the-problem)
     - [The Idea](#the-idea)
+    - [What Comes Next](#what-comes-next)
 - [Features](#features)
     - [Keep Each Place Separate](#keep-each-place-separate)
     - [Map Out Rooms and Storage](#map-out-rooms-and-storage)
@@ -48,15 +49,25 @@ Know what you have, and where it is.
 
 ### The Problem
 
-A home has far more storage than anyone can easily keep in their head. Labels don't help much on their own: "Box 1" means little without knowing where the box is or what it is for.
+Everything in a home needs somewhere to live, and a lot of things don't have it. When nobody has decided where something belongs, it gets dumped wherever there is space, and it can't be found later because there was never a right place to look.
 
-It gets harder when belongings are spread over several places, such as a current home, a future one and an office. Inventory Insight is for people in that position.
+Even things that do have a home can be hard to find. People organise in different ways, and where everything is kept usually sits in one person's memory. Labels don't help much on their own: "Box 1" means little without knowing where the box is or what it is for. Moving home makes it harder still, as everything needs a new place at once. [The full problem statement](product/problem-statement.md) sets this out in detail.
+
+Inventory Insight is for two people who share a home: [the Organiser](product/personas.md#persona-1--the-organiser), who decides where things go, and [the Partner](product/personas.md#persona-2--the-partner), who lives with a system they didn't design.
 
 ### The Idea
 
-Inventory Insight keeps a map of the places you store things. The map follows how each place is really laid out, from the place itself down to a single box, so every shelf, drawer and box has a clear position. A short description on each one says what belongs there.
+The [vision](product/vision.md) is that everything in a home has a place to live, so everyone who lives there can find what they own, see what they need, and know where it will all go next.
+
+It starts with a map of the places you store things. The map follows how each place is really laid out, from the place itself down to a single box, so every shelf, drawer and box has a clear position. A short description on each one says what belongs there.
 
 The app also records the items kept in each location, with how many there are and when that was last checked. You can see what is in a cupboard without opening it, and tell how far to trust the number.
+
+Today the app covers the map and the items in it, for one person's own places. Searching for an item, marking one as having no home yet and sharing a place with someone else are planned but not built yet.
+
+### What Comes Next
+
+The [product strategy](product/strategy.md) sets the order of work. Next is giving everything a home that both people can find. After that come deciding what is worth keeping, planning a move and knowing when to buy more. The [idea tree](product/capabilities.md) shows everything the product could do, and is also drawn as [a diagram](product/capability_tree.svg).
 
 ## Features
 
